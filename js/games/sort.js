@@ -64,6 +64,10 @@
       const g=FF.el('g',{transform:`translate(${x} ${y})`,class:'sort-gloss-board'},parent);
       FF.pngArt.image(g,asset,0,0,w,h);
       FF.el('rect',{width:w,height:h,rx:28,fill:'transparent'},g);
+      if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        g.setAttribute('opacity',0);
+        this.tween(.5,k=>g.setAttribute('opacity',k));
+      }
       return g;
     }
     addTile(country, i) {
@@ -129,6 +133,7 @@
       if (tile.busy || tile.placed || this.finished) return;
       this.selected = null; tile.face.setAttribute('stroke', 'transparent');
       if (!target || target.country.id !== tile.country.id) {
+        this.reaction({x:tile.x,y:tile.y},'retry',true);
         FF.audio.sfx('boing'); this.returnHome(tile); return;
       }
       tile.busy = true; tile.placed = true;
@@ -144,6 +149,7 @@
       tile.busy = false; this.sorted++;
       target.label.textContent = target.tiles.length+' / '+target.total;
       FF.audio.sfx('clunk'); this.updateCounter();
+      this.reaction({x,y},'snap',true);
       if (this.sorted === TOTAL) {
         this.counter.textContent = '✓';
         FF.audio.sfx('cheer'); FF.pip.char.play('happy');

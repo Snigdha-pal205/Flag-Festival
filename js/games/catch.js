@@ -223,6 +223,10 @@
       this.tx = FF.clamp(this.tx, -5.6, 5.6);
       this.bx += (this.tx - this.bx) * Math.min(1, dt * 12);
       this.basket.position.x = this.bx;
+      this.catchBeat=Math.max(0,(this.catchBeat||0)-dt);
+      const bounce=Math.sin(Math.PI*this.catchBeat/.42);
+      this.basket.position.y=-2.75+bounce*.15;
+      this.basket.scale.set(1+bounce*.07,1-bounce*.055,1);
       this.shake = Math.max(0, this.shake - dt);
       this.basket.rotation.z = FF.clamp((this.tx - this.bx) * -0.08, -0.15, 0.15) + Math.sin(this.shake * 45) * 0.18 * (this.shake / 0.7);
       this.glowMat.opacity = Math.max(0, this.glowMat.opacity - dt * 0.6);
@@ -283,6 +287,8 @@
         this.got++; this.sinceCatch = 0; this.glowRight = false; this.combo++;
         this.hints.reset();
         FF.audio.sfx('pop'); FF.audio.sfx('yes');
+        if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)this.catchBeat=.42;
+        this.reaction(new T.Vector3(this.bx,this.rimY+.2,Z),'snap');
         this.tween(0.25, k => { g.position.lerpVectors(p0, into, k); g.scale.setScalar(Math.max(0.001, 1 - k)); }).then(() => {
           f.state = 'gone';
           this.addToBasket(f.id, this.got);

@@ -210,6 +210,7 @@
       this.tween(0.42, kk => { P.g.position.lerpVectors(p0, P.T, kk); P.g.scale.setScalar(FF.lerp(s0, 1, kk)); P.g.rotation.y = 0; }, FF.ease.out).then(() => {
         if (!this.alive) return;
         FF.audio.sfx('clunk');
+        this.reaction(P.T,'snap');
         w.scene.remove(P.g);
         const node = this.board.fill(P.cn.id);
         this.tween(0.4, kk => node.scale.y = 1 + Math.sin(kk * Math.PI) * 0.35);

@@ -163,6 +163,7 @@
     }
     back(P, boing) {
       if (boing) FF.audio.sfx('boing');
+      if(boing)this.reaction(P.g.position,'retry');
       P.moving = true;
       const p0 = P.g.position.clone(), s0 = P.g.scale.x;
       this.tween(0.5, kk => { P.g.position.lerpVectors(p0, P.home, kk); P.g.scale.setScalar(FF.lerp(s0, P.hs, kk)); P.g.rotation.z = FF.lerp(0, P.hr, kk); }, FF.ease.back).then(() => { P.moving = false; });
@@ -195,7 +196,8 @@
       const p0 = P.g.position.clone(), s0 = P.g.scale.x;
       this.tween(0.18, kk => { P.g.position.lerpVectors(p0, P.target, kk); P.g.scale.setScalar(FF.lerp(s0, this.s, kk)); P.g.rotation.set(0, 0, 0); }).then(() => {
         FF.audio.sfx('stitch');
-        this.tween(0.25, kk => { P.g.scale.setScalar(this.s * (1 + Math.sin(kk * Math.PI) * 0.06)); });
+        this.reaction(P.target,'snap');
+        this.tween(0.34, kk => { P.g.scale.setScalar(this.s * (1 + Math.sin(kk * Math.PI) * 0.09)); });
         F3.burst(this.w, P.target.clone().setZ(0.4), [P.part.hex, '#ffffff', '#ffd23f'], 10, 2);
         if (this.parts.filter(p => p.real).every(p => p.placed)) this.complete();
         else if (Math.random() < 0.5) this.praise();

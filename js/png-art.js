@@ -38,6 +38,14 @@
     for(let row=0;row<3;row++)for(let col=0;col<3;col++)out.push({sx:sx[col],sy:sy[row],sw:sx[col+1]-sx[col],sh:sy[row+1]-sy[row],x:dx[col],y:dy[row],w:dx[col+1]-dx[col],h:dy[row+1]-dy[row],centre:row===1&&col===1});
     return out;
   }
+  function backing(ctx,name,w,h,edge) {
+    // Generated PNGs can contain faint alpha in an otherwise solid center.
+    // Seal only the inside, leaving the rounded exterior transparent.
+    const inset=edge*.45;
+    ctx.fillStyle=({'sort-mat':'#fff4d8','sort-tray':'#f3edfc',
+      'reference-panel':'#fffdf5','prompt-panel':'#ffe9cf'})[name]||'#effaff';
+    ctx.beginPath();ctx.roundRect(inset,inset,w-inset*2,h-inset*2,edge*.65);ctx.fill();
+  }
   P.panel = function (parent,x,y,w,h,name='board') {
     const g=FF.el('g',{'data-png-panel':name,'pointer-events':'none'},parent);
     const render=()=>{
@@ -48,6 +56,7 @@
       // Rasterize the slices together: separate SVG viewports left visible seams.
       const canvas=document.createElement('canvas');canvas.width=Math.ceil(w*2);canvas.height=Math.ceil(h*2);
       const ctx=canvas.getContext('2d');
+      backing(ctx,name,canvas.width,canvas.height,edge*2);
       slices(name,canvas.width,canvas.height,edge*2).forEach(s=>{
         const x0=Math.round(s.x),y0=Math.round(s.y),x1=Math.round(s.x+s.w),y1=Math.round(s.y+s.h);
         ctx.drawImage(P.images[name],s.sx,s.sy,s.sw,s.sh,x0,y0,x1-x0,y1-y0);
@@ -70,8 +79,12 @@
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
     const draw=()=>{
       const ctx=canvas.getContext('2d'),a=ART[name],b=a.bounds;
+      if(panelAssets.has(name)&&!frameOnly)backing(ctx,name,w,h,edge);
       if(panelAssets.has(name))slices(name,w,h,edge).forEach(s=>{
-        if(!frameOnly||!s.centre)ctx.drawImage(this.images[name],s.sx,s.sy,s.sw,s.sh,s.x,s.y,s.w,s.h);
+        if(!frameOnly||!s.centre){
+          const x0=Math.round(s.x),y0=Math.round(s.y),x1=Math.round(s.x+s.w),y1=Math.round(s.y+s.h);
+          ctx.drawImage(this.images[name],s.sx,s.sy,s.sw,s.sh,x0,y0,x1-x0,y1-y0);
+        }
       });
       else ctx.drawImage(this.images[name],b[0],b[1],b[2]-b[0],b[3]-b[1],0,0,w,h);
       texture.needsUpdate=true;

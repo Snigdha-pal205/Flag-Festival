@@ -23,9 +23,7 @@
       F3.S(w.scene, 0.18, F3.toy('#ffcf3a', { rough: 0.15 }), BL.x - 0.35, cy + H / 2 + 0.55, -0.05);
       const b = 0.22;
       const frameW=W+2*b,frameH=H+2*b;
-      const frameMat=F3.ownMat(new T.MeshBasicMaterial({map:FF.pngArt.texture(FF.pngArt.roles.primary,1024,Math.round(1024*frameH/frameW),true,1024*b/frameW),transparent:true,alphaTest:.08,toneMapped:false}));
-      F3.mesh(new T.PlaneGeometry(frameW,frameH),frameMat,cx,cy,.1,1,1,1,w.scene);
-      const back = F3.B(w.scene, W, H, 0.06, F3.toy('#fff3d9', { rough: 0.7 }), cx, cy, -0.1); back.receiveShadow = true;
+      this.boardSurface=F3.boardSurface(w.scene,frameW,frameH,cx,cy,-.08,'primary',b);
 
       const cuts = F3.flags.cutGrid(fd, grid[0], grid[1], (Math.random() * 1e6) | 0);
       const outline = F3.canvasTex(1024, Math.round(1024 * fd.h / fd.w), (ctx, width, height) => {
@@ -216,7 +214,7 @@
         piece.g.position.copy(w.atZ(center.x, center.y, 0.12 + i * 0.05));
       });
       if (!onBoard) { this.back(P); return; }
-      if (!fits) { FF.audio.sfx('tap'); return; }
+      if (!fits) { FF.audio.sfx('tap'); this.reaction(P.g.position,'retry'); return; }
 
       P.placed = true;
       P.moving = true;
@@ -227,6 +225,7 @@
       this.tween(0.18, k => P.g.position.lerpVectors(start, P.target, k)).then(() => {
         P.moving = false;
         FF.audio.sfx('clunk');
+        this.reaction(P.target,'snap');
         F3.burst(w, P.target.clone().setZ(0.4), ['#ffd23f', '#ffffff', '#3fcf5a'], 10, 2);
         if (complete) this.complete();
         else if (!this.done && Math.random() < 0.6) this.praise();

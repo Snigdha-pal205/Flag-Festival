@@ -32,3 +32,5 @@ The single role registry is `FF.pngArt.roles` in `js/png-art.js`. `H.panel` acce
 PNG panels are composited as a single nine-slice raster to avoid visible seams. Foreground flags retain their colors and have no additional nested board. Existing map coordinates, cameras, touch targets and snapping tolerances stay intact.
 
 The map board uses a single closed rounded underside and a continuous extruded rim with a true central opening. Its bevels share the same outer footprint, so the lower edge and corners finish cleanly. The base sits below the sea and country geometry; the rim cannot cover the map.
+
+Frame continuity: upright target boards use `F3.boardSurface` for a single opaque rim-and-backing PNG plane. Separate inset backing rectangles are forbidden: camera perspective exposed a strip of the background along the lower/right edge. The horizontal geographic board retains its solid base and genuine open rim.

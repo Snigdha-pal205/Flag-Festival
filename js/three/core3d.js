@@ -389,15 +389,30 @@
     t.wrapS = t.wrapT = T.RepeatWrapping;
     return t;
   };
+  // One opaque PNG surface contains BOTH rim and backing. Separate inset planes
+  // expose a parallax gap along the lower/right edge in the perspective camera.
+  F3.boardSurface = function(parent,width,height,x,y,z,role='primary',border=.22) {
+    const name=FF.pngArt.roles[role],tw=1536,th=Math.max(128,Math.round(tw*height/width));
+    const mat=F3.ownMat(new T.MeshBasicMaterial({map:FF.pngArt.texture(name,tw,th,false,tw*border/width),
+      transparent:true,alphaTest:.025,side:T.DoubleSide,toneMapped:false}));
+    const panel=F3.mesh(new T.PlaneGeometry(width,height),mat,x,y,z,1,1,1,parent);
+    panel.userData.pngAsset=name;panel.userData.boardRole=role;
+    panel.userData.continuousSurface=true;
+    const world=F3.active,reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(world&&!reduce){
+      let elapsed=0;panel.material.opacity=0;
+      const stop=world.onUpdate(dt=>{
+        elapsed+=dt;const t=Math.min(1,elapsed/.48),k=FF.ease.out(t);
+        panel.material.opacity=k;panel.scale.set(1-.035*(1-k),1-.06*(1-k),1);
+        if(t===1)stop();
+      });
+    }
+    return panel;
+  };
   F3.pieceTray = function (parent, tl, br, z) {
     const width = br.x - tl.x + 0.28, height = tl.y - br.y + 0.28;
     const x = (tl.x + br.x) / 2, y = (tl.y + br.y) / 2;
-    const tex=FF.pngArt.texture(FF.pngArt.roles.secondary,1024,Math.max(128,Math.round(1024*height/width)));
-    const mat=F3.ownMat(new T.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.04,side:T.DoubleSide,toneMapped:false}));
-    const tray=F3.mesh(new T.PlaneGeometry(width,height),mat,x,y,z-.067,1,1,1,parent);
-    tray.userData.pngAsset=FF.pngArt.roles.secondary;
-    tray.userData.boardRole='secondary';
-    return tray;
+    return F3.boardSurface(parent,width,height,x,y,z-.067,'secondary',.17);
   };
   F3.pine = function (parent, x, y, z, h, i) {
     const g = F3.group(parent, x, y, z);

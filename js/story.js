@@ -341,9 +341,7 @@
       this.boxW = BW; this.boxH = bh;
       const box = this.box = F3.group(w.scene, boxC.x, boxC.y, boxC.z);
       const t = 0.2, frameW=BW+2*t, frameH=bh+2*t;
-      const frameMat=F3.ownMat(new T.MeshBasicMaterial({map:FF.pngArt.texture(FF.pngArt.roles.primary,1024,Math.round(1024*frameH/frameW),true,1024*t/frameW),transparent:true,alphaTest:.05,toneMapped:false}));
-      F3.mesh(new T.PlaneGeometry(frameW,frameH),frameMat,0,0,.02,1,1,1,box);
-      F3.B(box, BW, bh, 0.06, F3.toy('#fff8e8', { rough: 0.8 }), 0, 0, -0.12).receiveShadow = true;
+      this.boardSurface=F3.boardSurface(box,frameW,frameH,0,0,-.08,'primary',t);
       // the glowing "?" flag waits in the empty box
       const qh = bh * 0.86, qw = Math.min(BW * 0.92, qh * F3.mapkit.MYSTERY_ASPECT);
       const qm = new T.Mesh(new T.PlaneGeometry(qw, qw / F3.mapkit.MYSTERY_ASPECT), F3.ownMat(new T.MeshBasicMaterial({ map: F3.mapkit.mysteryTex(), transparent: true, depthWrite: false })));
@@ -431,6 +429,7 @@
         C.g.scale.setScalar(FF.lerp(startScale, scale, k));
       }, FF.ease.out);
       FF.audio.sfx('clunk');
+      this.reaction(inBox,'snap');
       FF.audio.sfx('cheer');
       this.cards.filter(card => card !== C).forEach(card => {
         this.tween(0.42, k => card.g.scale.setScalar(Math.max(0.001, 1 - k)));
@@ -474,11 +473,7 @@
       button.setAttribute('tabindex', '0');
       button.setAttribute('aria-label', label);
       FF.onTap(button, action, this);
-      this.listen(button, 'keydown', e => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        action();
-      });
+      // The PNG button already maps Enter/Space to its pointer action once.
     }
   };
 })(window.FF);

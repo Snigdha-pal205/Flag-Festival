@@ -22,10 +22,7 @@
       const bh = BW * fd.h / fd.w;
       this.boxW = BW; this.boxH = bh;
       const t=.2,frameW=BW+2*t,frameH=bh+2*t;
-      const frameMat=F3.ownMat(new T.MeshBasicMaterial({map:FF.pngArt.texture(FF.pngArt.roles.primary,1024,Math.round(1024*frameH/frameW),true,1024*t/frameW),transparent:true,alphaTest:.05,toneMapped:false}));
-      F3.mesh(new T.PlaneGeometry(frameW,frameH),frameMat,boxC.x,boxC.y,boxC.z+.02,1,1,1,w.scene);
-      const back = F3.B(w.scene, BW, bh, 0.06, F3.toy('#fff8e8', { rough: 0.8 }), boxC.x, boxC.y, boxC.z - 0.12);
-      back.receiveShadow = true;
+      this.boardSurface=F3.boardSurface(w.scene,frameW,frameH,boxC.x,boxC.y,boxC.z-.08,'primary',t);
       const q = F3.label('?', { height: 1.2, size: 160, color: '#ffcc2e', outlineColor: '#5a3214' });
       q.position.set(boxC.x, boxC.y, boxC.z + 0.1); w.scene.add(q);
       this.q = q;

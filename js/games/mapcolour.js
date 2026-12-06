@@ -340,6 +340,7 @@
       this.hints.reset();
       FF.audio.sfx('pick');
       this.sel = p;
+      this.reaction(p.g.position.clone().add(new T.Vector3(0,.55,0)),'paint');
       FF.pip.tip(p.hex);
       F3.burst(this.w, p.g.position.clone().add(new T.Vector3(0, 0.6, 0)), p.hex, 8, 1.6);
       FF.audio.say(p.colour + '!', { who: 'pip', key: 'colour_' + p.colour, fast: true });

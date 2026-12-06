@@ -49,6 +49,27 @@
       const p1 = new T.Vector3(...pos), l1 = new T.Vector3(...look);
       return this.tween(dur || 1, k => { cam.position.lerpVectors(p0, p1, k); w.look.lerpVectors(l0, l1, k); cam.lookAt(w.look); }, FF.ease.inOut);
     }
+    // A readable impact beat, independent of camera/input coordinates.
+    reaction(at,kind='snap',stage=false) {
+      const p=stage?at:this.w.toStage(at),reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const g=FF.el('g',{class:'no-hit','data-reaction':kind,'aria-hidden':'true'},this.layer.top);
+      const color=kind==='retry'?'#bda4ed':kind==='paint'?'#b6f4ff':'#ffe59a';
+      const halo=FF.el('circle',{cx:p.x,cy:p.y,r:14,fill:color,opacity:.24},g);
+      const ring=FF.el('circle',{cx:p.x,cy:p.y,r:15,fill:'none',stroke:color,'stroke-width':4},g);
+      const stars=[];
+      if(!reduce&&kind!=='retry')for(let i=0;i<6;i++){
+        const node=FF.el('g',{},g);FF.pngArt.image(node,'star',-8,-8,16,16);
+        stars.push({node,angle:i*Math.PI/3-.4});
+      }
+      this.tween(reduce?.22:.72,(k,t)=>{
+        halo.setAttribute('r',14+35*k);halo.setAttribute('opacity',.24*(1-t));
+        ring.setAttribute('r',15+(reduce?9:48)*k);ring.setAttribute('opacity',1-t);
+        stars.forEach(({node,angle})=>{
+          const r=18+55*k,scale=Math.sin(Math.PI*t)*1.15;
+          node.setAttribute('transform',`translate(${p.x+Math.cos(angle)*r} ${p.y+Math.sin(angle)*r}) rotate(${t*70}) scale(${scale})`);
+        });
+      },FF.ease.out).then(()=>g.remove());
+    }
     destroy() {
       super.destroy();
       if (this.w) { if (F3.active === this.w) F3.active = null; this.w.dispose(); this.w = null; }
