@@ -8,7 +8,7 @@
   class Build extends FF.games.GameBase {
     start() {
       FF.audio.music('calm');
-      const w = this.setWorld(FF.frontWorld({ ground: { stageX: 7, stageZ: -18 } }));
+      const w = this.setWorld(FF.frontWorld({ focus: true }));
       const fd = this.fd;
       const H = Math.min(2.85, 5.6 * fd.h / fd.w), W = H * fd.w / fd.h;
       const s = this.s = W / fd.w;
@@ -42,12 +42,10 @@
       // A big wooden board under the flag, using the whole lower part of the screen, so every
       // piece is large and easy to see and grab — even on a phone.
       const bz = 1.2;                                            // the board stands a little in front of the cloth
-      const X0 = 300, X1 = 1262, Y0 = 428, Y1 = 708;             // board area in stage pixels
+      const X0 = 303, X1 = 1194, Y0 = 432, Y1 = 686;             // tray area in stage pixels
       const tl = w.atZ(X0, Y0, bz), br = w.atZ(X1, Y1, bz);
       const upp = (br.x - tl.x) / (X1 - X0);                     // world units per stage pixel on the board
-      const tw = F3.woodTex('#c98a4e'); tw.repeat.set(3, 1);
-      const brd = F3.B(w.scene, br.x - tl.x + 0.25, tl.y - br.y + 0.25, 0.12, F3.ownMat(new T.MeshStandardMaterial({ map: tw, roughness: 0.85 })), (tl.x + br.x) / 2, (tl.y + br.y) / 2, bz - 0.3);
-      brd.receiveShadow = true;
+      F3.pieceTray(w.scene, tl, br, bz);
 
       let list = fd.parts.map((p, idx) => ({ part: p, idx, real: true }));
       list = list.concat(this.distractors());           // always 3 extra pieces, none a copy
@@ -155,7 +153,6 @@
         ln.computeLineDistances(); this.guides.add(ln);
       });
     }
-    example(sx, sy, h) { return super.example(sx, sy, h); }
     glowTarget(P) {
       if (this._glow) this.w.scene.remove(this._glow);
       const pts = this.outlinePts(P.part.shape).map(q => new T.Vector3(this.BL.x + q.x * this.s, this.BL.y + q.y * this.s, 0.05));

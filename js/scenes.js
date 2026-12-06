@@ -7,56 +7,95 @@
   const S = FF.scenes = {};
   const byKind = k => FF.C.countries.find(c => c.friend.kind === k);
 
-  /* ================= Title ================= */
+  /* ================= Festival entrance ================= */
   S.Title = class extends FF.Scene3D {
     start() {
       FF.ui.showTop(false);
       FF.pip.hide();
-      // the poster itself is the title screen
-      const w = this.setWorld(new F3.World({ bg: 'title.jpg', fog: false }));
-      this.input({});
-      const L = this.layer.top;
-      const M = FF.bgMap('title.jpg'), k = M.s;   // poster pixels → stage pixels (the poster fills the screen)
-      // PLAY: the poster's own button, cut out so it can bounce
-      const pg = FF.el('g', { transform: `translate(${M.x(600 + 243).toFixed(1)} ${M.y(535 + 87).toFixed(1)})`, class: 'tappable' }, L);
-      const pi = FF.el('g', { class: 'btn-bob' }, pg);
-      FF.el('image', { href: 'assets/bg/play.png', x: -243 * k, y: -87 * k, width: 485 * k, height: 175 * k }, pi);
-      FF.el('rect', { x: -240 * k, y: -85 * k, width: 480 * k, height: 170 * k, fill: 'transparent' }, pg);
-      FF.onTap(pg, () => { FF.audio.init(); FF.audio.sfx('pop'); FF.audio.music('festival'); FF.app.toProfiles(); }, this);
-      // a few raindrops keep falling from Grumble
-      const rain = FF.el('g', { class: 'no-hit' }, L);
-      const drops = [];
-      for (let i = 0; i < 14; i++) {
-        const d = FF.el('path', { d: 'M0 0 q-3 7 0 10 q3 -3 0 -10z', fill: '#9fd8ff', opacity: 0.8 }, rain);
-        drops.push({ d, x: FF.rand(1319, 1528), y: FF.rand(183, 340), v: FF.rand(210, 310) });      // in poster pixels, under Grumble
-      }
-      this.tick(dt => drops.forEach(p => { p.y += p.v * dt; if (p.y > 352) { p.y = 196; p.x = FF.rand(1319, 1528); } p.d.setAttribute('transform', `translate(${M.x(p.x).toFixed(1)} ${M.y(p.y).toFixed(1)})`); }));
-      this.grownUps();
-    }
-    grownUps() {
-      const M = FF.bgMap('title.jpg'), k = M.s;
-      // the poster's own "Grown-ups" button — or, if a wide screen trims it off, our own one in the corner
-      let gx = M.x(1522), gy = M.y(883);
-      const own = gy + 42 * k > 712;
-      if (own) { gx = 1280 + FF.OX - 140 * k; gy = 720 - 52 * k; }
-      const g = FF.el('g', { transform: `translate(${gx.toFixed(1)} ${gy.toFixed(1)})` }, this.layer.top);
-      if (own) {
-        FF.el('path', { d: FF.hud.rr(-128 * k, -40 * k, 256 * k, 80 * k, 40 * k), fill: '#fff8ec', stroke: '#5a3214', 'stroke-width': 5 }, g);
-        const tx = FF.el('text', { x: 0, y: 11 * k, 'text-anchor': 'middle', 'font-size': (32 * k).toFixed(1), class: 'body-font', 'font-weight': 700, fill: '#5a3214' }, g);
-        tx.textContent = 'Grown-ups';                       // plain, crisp text (like the poster's button)
-      }
-      FF.el('rect', { x: -130 * k, y: -42 * k, width: 260 * k, height: 84 * k, rx: 40 * k, fill: 'transparent' }, g);
-      const ring = FF.el('path', { d: FF.hud.rr(-128 * k, -40 * k, 256 * k, 80 * k, 40 * k), fill: 'none', stroke: '#5cc531', 'stroke-width': 6, 'stroke-dasharray': '520', 'stroke-dashoffset': 520 }, g);
-      g.classList.add('tappable');
-      let stopT = null, held = 0;
-      const stop = () => { if (stopT) { stopT(); stopT = null; } held = 0; ring.setAttribute('stroke-dashoffset', 520); };
-      g.addEventListener('pointerdown', e => {
-        e.stopPropagation(); held = 0;
-        stopT = this.tick(dt => { held += dt; ring.setAttribute('stroke-dashoffset', (520 * (1 - held / 2)).toFixed(0)); if (held >= 2) { stop(); FF.audio.init(); S.settings(); } });
+      FF.entrance.enter();
+      document.body.classList.add('story-opening', 'intro-loading');
+      this.onCleanup(() => { document.body.classList.remove('story-opening', 'intro-loading'); FF.entrance.leave(); });
+      const world = this.setWorld(new F3.World({ fog: false }));
+      FF.entrance.background(world);
+      const logo = FF.el('g', {}, this.layer.top);
+      FF.entrance.badge(logo, 640, 250, 590);
+      const preview = FF.el('g', { class: 'no-hit' }, this.layer.top);
+      FF.el('rect', { x: -165, y: -5, width: 330, height: 190, rx: 15, fill: '#fff9e9', stroke: '#e0ca7e', 'stroke-width': 2 }, preview);
+      const previewId = FF.uid('preview');
+      const previewClip = FF.el('clipPath', { id: previewId }, preview);
+      FF.el('rect', { x: -160, y: 0, width: 320, height: 180, rx: 10 }, previewClip);
+      const previewContent = FF.el('g', { 'clip-path': 'url(#'+previewId+')' }, preview);
+      FF.entrance.sprite(previewContent, 'loading-overview-v3', -160, 0, 320, 180);
+      const label = FF.el('text', { x: 640, y: 500, 'text-anchor': 'middle',
+        'font-size': 21, 'font-weight': 600, class: 'body-font', fill: '#51366e' }, this.layer.top);
+      label.textContent = 'Loading… 0%';
+      const barWrap = FF.el('g', {}, this.layer.top);
+      const bar = FF.entrance.loadingBar(barWrap, 440, 520, 400);
+      const layout = () => {
+        const portrait = FF.entrance.frame().portrait, logoScale = Math.min(1,(FF.VW-50)/590);
+        logo.setAttribute('transform', portrait ? `translate(640 185) scale(${logoScale}) translate(-640 -250)` : '');
+        const barScale = Math.min(1,Math.min(270,FF.VW-64)/400);
+        barWrap.setAttribute('transform', portrait ? `translate(640 555) scale(${barScale}) translate(-640 -540)` : '');
+        FF.place(preview, 640, 285, Math.min(1,(FF.VW-42)/320));
+        preview.setAttribute('display', portrait ? 'inline' : 'none');
+        label.setAttribute('y',portrait ? 520 : 500);
+        label.setAttribute('font-size',portrait ? 20 : 21);
+      };
+      layout(); FF.onLayout.add(layout); this.onCleanup(() => FF.onLayout.delete(layout));
+      const background = FF.entrance.load();
+      let displayed = 0, ready, resourcesReady = false;
+      let soundEnabled = FF.audio.isUnlocked(), unlocking = false, resolveSound;
+      const soundReady = new Promise(resolve => { resolveSound = resolve; });
+      if (soundEnabled) resolveSound(true);
+      this.onCleanup(() => resolveSound(false));
+      const enableSound = async event => {
+        if (soundEnabled || unlocking || !this.alive) return;
+        unlocking = true;
+        const enabled = await FF.audio.unlock();
+        unlocking = false;
+        if (!this.alive || !enabled) return;
+        soundEnabled = true; resolveSound(true);
+      };
+      this.listen(FF.svg, 'pointerup', enableSound);
+      this.listen(window, 'keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault(); enableSound(event);
       });
-      this.listen(window, 'pointerup', stop);
-      this.listen(window, 'pointercancel', stop);
+      const progressComplete = new Promise(resolve => { ready = resolve; });
+      this.onCleanup(() => ready());
+      this.tick(dt => {
+        const target = (FF.Explorer.progress*.5 + FF.entrance.progress*.25 + FF.pngArt.progress*.25)*100;
+        displayed = Math.min(target,displayed+dt*85);
+        bar.set(displayed);
+        label.textContent = resourcesReady && !soundEnabled ? 'Tap anywhere to begin' : 'Loading… '+Math.round(displayed)+'%';
+        if (displayed>=100) ready();
+      });
+      // A gesture belongs on the loader, so the invitation is actually heard
+      // before its response button appears, even on a fresh browser visit.
+      const resources = Promise.all([FF.pip.char.ready,background,FF.pngArt.load(),progressComplete,this.wait(2500)]);
+      resources.then(() => {
+        if (!this.alive) return;
+        resourcesReady = true;
+        if (!soundEnabled) {
+          label.setAttribute('role','button'); label.setAttribute('tabindex','0');
+          label.setAttribute('aria-label','Tap anywhere to begin with sound');
+        }
+      }).catch(() => {});
+      Promise.all([resources,soundReady]).then(async () => {
+        if (!this.alive) return;
+        await this.tween(.4,k=>this.root.setAttribute('opacity',1-k),FF.ease.inOut);
+        if (this.alive) {
+          if (this.args.done) { this.root.setAttribute('opacity', 1); this.args.done(); }
+          else FF.app.toProfiles();
+        }
+      }).catch(error => {
+        console.error(error);
+        label.textContent = 'Tap to reload';
+        const retry = FF.el('rect', { x: 280, y: 430, width: 720, height: 180, fill: 'transparent', role: 'button', tabindex: 0, 'aria-label': 'Reload game' }, this.layer.top);
+        FF.onTap(retry, () => location.reload(), this);
+      });
     }
+
   };
 
   /* ================= Who is playing? ================= */
@@ -309,16 +348,13 @@
     }
   };
 
-  // the title screen is laid out on the poster: redraw it if the screen changes shape
-  FF.onLayout.add(() => { if (FF.current instanceof S.Title && FF.app) FF.app.go(new S.Title(), false); });
-
   /* ================= Grown-ups settings (text is for adults) ================= */
   S.settings = function () {
     const L = FF.layers.top;
     const g = FF.el('g', {}, L);
     g.innerHTML = `<rect x="-700" y="0" width="2680" height="720" fill="#1a1030" opacity=".5"/>`;
     g.addEventListener('pointerdown', e => e.stopPropagation());
-    H.panel(g, 290, 90, 700, 410, { stroke: '#b06cff' });
+    H.panel(g, 290, 90, 700, 410, { role:'primary' });
     H.title(g, 'For grown-ups', 640, 170, 54, { seed: 2 });
     const row = (y, label, sub, kind, fn, value) => {
       const rg = FF.el('g', { transform: `translate(350 ${y})` }, g);

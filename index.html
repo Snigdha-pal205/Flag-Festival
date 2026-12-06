@@ -16,9 +16,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261206-global-board-roles-1">
+  <link rel="stylesheet" href="css/debug.css?v=20261206-debug-menu">
 </head>
-<body>
+<body class="story-opening">
   <div id="wrap">
     <svg id="stage" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
@@ -37,30 +38,34 @@
     </div>
   </div>
 
-  <!-- Content first (all countries, flags, friends, lines), then engine, 3D, games, app -->
-  <script src="js/content.js"></script>
-  <script src="js/engine.js"></script>
+  <!-- Update the shared version when app scripts change so cached map data and rendering code stay in sync. -->
+  <script src="js/content.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/engine.js?v=20261206-white-paint-contrast"></script>
   <script src="js/vendor/three.min.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/geo.js"></script>
-  <script src="js/geo-asia.js"></script>
-  <script src="js/art.js"></script>
-  <script src="js/flags.js"></script>
-  <script src="js/three/core3d.js"></script>
-  <script src="js/three/flags3d.js"></script>
-  <script src="js/three/chars3d.js"></script>
-  <script src="js/three/map3d.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/games/base.js"></script>
-  <script src="js/games/mapcolour.js"></script>
-  <script src="js/games/jigsaw.js"></script>
-  <script src="js/games/catch.js"></script>
-  <script src="js/games/build.js"></script>
-  <script src="js/games/quiz.js"></script>
-  <script src="js/games/map3.js"></script>
-  <script src="js/scenes.js"></script>
-  <script src="js/friends.js"></script>
-  <script src="js/story.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/audio.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/geo.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/geo-asia.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/art.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/flags.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/png-art.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/three/core3d.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/three/flags3d.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/three/chars3d.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/explorer.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/three/map3d.js?v=20261206-map-solid-base-1"></script>
+  <script src="js/ui.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/entrance.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/games/base.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/games/mapcolour.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/games/jigsaw.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/games/catch.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/games/build.js?v=20261206-white-paint-contrast"></script>
+  <script src="js/games/quiz.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/games/map3.js?v=20261206-easy-map-drop"></script>
+  <script src="js/scenes.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/story.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/games/sort.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/debug.js?v=20261206-global-board-roles-1"></script>
+  <script src="js/main.js?v=20261206-global-board-roles-1"></script>
 </body>
 </html>

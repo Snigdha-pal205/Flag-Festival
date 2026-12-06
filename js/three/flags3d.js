@@ -87,7 +87,17 @@
     const sh = part.shape;
     if (sh.t === 'eagle') { drawEagle(ctx, sh, fill, o.line || (fill === '#C09300' ? '#7A5E00' : 'rgba(0,0,0,.35)')); return; }
     if (sh.t === 'emblem') { drawEmblem(ctx, sh, fill, o.line || 'rgba(0,0,0,.35)'); return; }
-    if (sh.t === 'picture') { drawPicture(ctx, part, fill); return; }
+    if (sh.t === 'picture') {
+      ctx.save();
+      if (o.line) {
+        // Alpha-contour edge for white picture emblems, never a rectangular box.
+        ctx.shadowColor = o.line;
+        ctx.shadowBlur = Math.max(1, Math.abs(ctx.getTransform().a) * .7);
+      }
+      drawPicture(ctx, part, fill);
+      ctx.restore();
+      return;
+    }
     if (sh.t === 'wheel') {
       ctx.save(); ctx.strokeStyle = fill; ctx.lineWidth = sh.r * 0.12;
       ctx.beginPath(); ctx.arc(sh.cx, sh.cy, sh.r, 0, Math.PI * 2); ctx.stroke();

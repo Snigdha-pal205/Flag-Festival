@@ -19,28 +19,28 @@
   <a href="#game-tour">Game tour</a> · <a href="#how-a-game-flows">How a game flows</a> · <a href="#designed-for-young-children">Designed for children</a> · <a href="#run-locally">Run locally</a> · <a href="#architecture">Architecture</a>
 </p>
 
-![Flag Festival title screen: the festival village, the PLAY button and Grumble the storm cloud](docs/screenshots/title.jpg)
+![Flag Festival entrance with country-flag bunting, animal friends carrying mystery flags, and the Play button](docs/screenshots/title.jpg)
 
 ## Why Flag Festival
 
-Young children remember what they **do**, not what they are told. Flashcards show a flag once; Flag Festival makes a child **paint it, build it, piece it together and catch it** — each time with the same flag — until they can pick it out on their own.
+Children piece together, build, catch and paint the same flag before trying to pick it out on their own.
 
-Everything is wrapped in a small story. Two animal friends have lost their real flags; their flags only show a big **"?"** and the name of their country. Every game a child finishes makes a friend livelier, and after four games the child earns that friend's real flag back. The game ends with a parade of friends proudly carrying the flags the child has learned.
+Two animal friends have lost their flags. They march in carrying a big **"?"** and the name of their country. Each activity makes a friend livelier. After the activities, the child identifies each flag to give it back to its friend. The game ends with a parade.
 
 ## What children do
 
 | Step | What the child does | What it builds |
 | --- | --- | --- |
 | **Opening parade** | Meets two friends carrying "?" flags with a country name. Pip the chick explains the mission. | A reason to care, and the country names. |
-| **Map puzzle** | Drags each friend's country into its empty slot on a 3D map. | Where each country is, and its shape. |
-| **Colour the flag** | Sees the real flag, watches Grumble wash it grey, then paints it back from the flag's own colours. | Colours and layout of the flag. |
-| **Flag jigsaw** | Fits four chunky pieces back into a wooden frame. | The whole flag as one picture. |
-| **Catch the flag** | Moves a basket to catch the right flag while Grumble drops look-alikes and wind gusts. | Telling a flag apart from similar ones. |
+| **Map puzzle** | Fits both friends' countries into their slots on the 3D map. | Where the two countries are and what they look like. |
+| **Flag jigsaw** | Sees the whole flag before Grumble splits it with lightning, then fits the four pieces into outlined slots. | The whole flag as one picture. |
 | **Build the flag** | Builds the flag from felt parts — stripes first, then emblems — ignoring three extra pieces that don't belong. | The flag's parts and their order. |
-| **Choose the right flag** | After a friend's fourth game, puts the correct flag in a box. The "?" flag turns into the real one. | Recall, with no help: the real test. |
+| **Catch the flag** | Moves a basket to catch the right flag while Grumble drops look-alikes and wind gusts. | Telling a flag apart from similar ones. |
+| **Paint the flag** | Watches Grumble wash the colours away and paints them back. The flag card offers a peek when needed. | Colours and layout of the flag. |
+| **Choose the right flag** | After both friends finish their activities, identifies each friend's flag from the two choices and puts it in the box. | Remembering and recognising the flag. |
 | **Final parade** | Watches both friends march with their real flags, with music and confetti. | A happy ending that rewards learning. |
 
-Two map sets take turns on every PLAY:
+Two country sets take turns on every PLAY.
 
 | Set | Countries |
 | --- | --- |
@@ -56,24 +56,27 @@ Two map sets take turns on every PLAY:
 | ![Title screen filling a phone held sideways](docs/screenshots/phone-title.jpg) | ![Two friends march on the path with question-mark flags naming Pakistan and Nepal](docs/screenshots/opening-parade.jpg) |
 | **Fills any screen.** On phones it opens full screen after the first tap. | **Two friends, two mystery flags.** The country name is written on each "?" flag. |
 
-### Find it, then make it
+### Find the countries
 
-| Map puzzle | Colour the flag |
-| --- | --- |
-| ![South Asia map with India and Bangladesh missing; the pieces wait on stands with their flags](docs/screenshots/map.jpg) | ![Nepal's flag painted in its own colours, matched against the flag card](docs/screenshots/colour.jpg) |
-| **Put the countries back.** Small countries such as Nepal, Bhutan and Bangladesh are gently enlarged so little fingers can find them. | **Paint it back.** Only the flag's own colours are offered; three slips turn the help card over automatically. |
+![South Asia map with India and Bangladesh missing and both pieces waiting on stands](docs/screenshots/map.jpg)
+
+### Piece it together, then build it
 
 | Build the flag | Flag jigsaw |
 | --- | --- |
 | ![India's flag to build, with real parts and three extra pieces on a big wooden board](docs/screenshots/build.jpg) | ![Nepal's flag jigsaw half completed in a wooden frame](docs/screenshots/jigsaw.jpg) |
-| **Stripes first, then the emblem.** Three extra pieces that are never copies of real ones make the child think. | **Always four pieces.** Enough to be a small challenge, never frustrating. |
+| **Stripes first, then the emblem.** Three extra pieces give the child something to compare. | **Move pieces until they fit.** A piece stays where the child drops it on the board and can be picked up again. |
 
-### Prove it, then celebrate
+### Catch it, then paint it
 
-| Catch the flag | Choose the right flag |
+| Catch the flag | Paint the flag |
 | --- | --- |
-| ![Basket catching Pakistan's flag while Grumble drops other flags](docs/screenshots/catch.jpg) | ![Andy the ant receives Pakistan's real flag and the screen says HOORAY](docs/screenshots/reveal.jpg) |
-| **Grumble drops look-alikes.** A wrong catch brings a gust of wind — no losing, no game over. | **The "?" becomes real.** The friend comes forward holding the real flag. |
+| ![Basket catching Pakistan's flag while Grumble drops other flags](docs/screenshots/catch.jpg) | ![Nepal's flag painted in its own colours, matched against the flag card](docs/screenshots/colour.jpg) |
+| **Catch the matching flag.** The target stays visible while the flags fall. | **Paint the colours back.** Grumble's rain washes the flag grey. The child can tap the flag card for a peek at the colours. |
+
+### Identify the flags, then celebrate
+
+![Andy the ant receives Pakistan's real flag and the screen says HOORAY](docs/screenshots/reveal.jpg)
 
 <details>
 <summary><strong>The final parade</strong></summary>
@@ -87,29 +90,23 @@ Two map sets take turns on every PLAY:
 ```mermaid
 flowchart LR
     Play([PLAY]) --> Parade["Opening parade<br/>2 friends with '?' flags"]
-    Parade --> Map["Map puzzle<br/>both countries"]
-    Map --> Steps
-    subgraph Steps["8 game steps — random order"]
-        direction TB
-        G["Colour · Jigsaw · Catch · Build<br/>for each friend's flag"]
-        R["Rule: never the same flag<br/>or the same game twice in a row"]
-    end
-    Steps -->|"after a friend's 4th game"| Reveal["Choose the right flag<br/>'?' becomes the real flag"]
-    Reveal --> Steps
-    Steps --> Final(["Final parade<br/>real flags + confetti"])
+    Parade --> Map["Map puzzle<br/>both friends' countries"]
+    Map --> Activities["8 shuffled activities<br/>Jigsaw, Build, Catch and Paint for both flags"]
+    Activities --> Reveal["Identify each flag<br/>'?' becomes the real flag"]
+    Reveal --> Final(["Final parade<br/>real flags + confetti"])
 ```
 
-Before every step a short intro shows **which friend** the game is for. A strip at the top keeps both friends in view: each finished game adds a dot and makes the friend livelier — **asleep → awake → smiling → bouncing → dancing**.
+Before each flag activity, a short intro shows **which friend** it is for. A strip at the top tracks each friend's progress as they finish their activities.
 
 ## Designed for young children
 
-- **Nobody fails.** A wrong answer bounces back gently — no red crosses, no "wrong", no lives, no timers, no game over. Every child can always finish.
+- **Children can try again.** They can move a misplaced jigsaw piece, repaint an area, and choose another flag.
 - **Help arrives by itself.** If a child is stuck, Pip points, then glows the answer, then shows the move.
 - **Voice for pre-readers.** Pip speaks every instruction aloud (with on-screen words), and the speaker button repeats it.
 - **The same flag, many ways.** Each flag is met in five different activities, which is what makes it stick.
 - **Calm, smooth motion.** Slow, soft animations; nothing flashes or overlaps the words a child is reading.
 - **Big targets.** Pieces, paint jars and flags are large enough for small fingers on a phone.
-- **Accurate content.** True flag colours and proportions; Nepal keeps its two-pennant shape; South Asia follows India's official map.
+- **Accurate content.** Flags use their own colours and proportions, including Nepal's two pennants. The map uses Natural Earth country outlines.
 
 ## Run locally
 
@@ -122,6 +119,40 @@ python3 -m http.server 8080
 ```
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080) and press **PLAY**. There is no build step, no package install and no backend — the game is plain HTML, CSS and JavaScript.
+
+To test flag sorting immediately, open [the sorting preview](http://127.0.0.1:8080/?game=sort).
+It shuffles ten flag cards across three countries, with a random 2–6 copies per
+country, and accepts dragging, tap-to-select then tap-board, or keyboard selection.
+“Shuffle again” starts another preview round. In the normal story, sorting is
+the first activity after the three-country map, before the shuffled flag activities.
+
+For the playtest menu, open [the debug view](http://127.0.0.1:8080/?debug=1),
+click **Debug**, or press **F2** locally. Choose South Asia or North Africa,
+three countries, a scene/activity and difficulty, then **Play selected**.
+The first country supplies the active flag for single-flag activities.
+Jigsaw and painting can skip their cloud introduction. **Restart test** repeats
+the same selection; full-story testing keeps the selected region and countries.
+Tests use a temporary profile, separate from saved progress. On hosted copies,
+add `?debug=1` to enable the menu.
+
+The map retains its tilted 3D wooden board, raised countries and matching
+pieces on round stands, with no country-name labels. Country polygons and
+shared boundaries retain the existing geographic data. The map uses its original
+soft ocean background; all empty slots stay dark blue with highlighted gold borders.
+Drops anywhere inside or close to the correct country's outline snap into place,
+with a generous screen-size-aware margin for children. Tap-to-place uses the
+same margin; distant drops return gently to their stand.
+
+The other activities use the supplied `assets/bg/river-meadow.png` artwork without a blur
+or dark overlay. Sparky appears only in the opening act. Between activity rounds,
+the country name appears in large glossy lettering with the activity underneath;
+in-game guidance uses spoken instructions and brief picture-led prompts.
+
+The gameplay skin uses original transparent PNG artwork in `assets/ui/`: cream main
+boards, lavender parts trays, pearl reference cards, peach prompts, icon buttons, paint
+pots, basket and rewards. Their shared roles are defined in `js/png-art.js`. Nine-slice rendering
+keeps the rounded rims consistent on desktop and phone. Flag designs and geographic
+outlines retain their original geometry. See `assets/ui/README.md`.
 
 <details>
 <summary><strong>Play on a phone</strong></summary>
@@ -161,10 +192,10 @@ flowchart TB
 | --- | --- |
 | `index.html`, `css/` | The page, the stage and the rotate-your-device prompt. |
 | `js/content.js` | All content in one place: countries, flag parts and colours, look-alikes, Pip's lines. |
-| `js/main.js` | Session flow, random step order with its rules, progress saved in the browser, full screen on phones. |
+| `js/main.js` | Story and activity order, progress saved in the browser, full screen on phones. |
 | `js/story.js` | Opening and final parades, step intros and the "choose the right flag" reveal. |
 | `js/friends.js` | The six animal friends, their moods, their flags (name flag → real flag) and the progress strip. |
-| `js/games/` | The five activities: `map3`, `mapcolour` (Colour), `jigsaw`, `catch`, `build`. |
+| `js/games/` | Activity scenes, including Jigsaw, Build, Catch, and Paint. |
 | `js/three/` | Renderer and backgrounds, waving cloth flags, flag parts, the 3D map board and characters. |
 | `js/flags.js`, `js/geo*.js` | Flag drawing from parts, and the map outlines for both regions. |
 | `js/ui.js`, `js/audio.js` | Pip, buttons and speech bubbles; synthesised music, sound effects and spoken lines. |
@@ -184,6 +215,6 @@ There are no accounts, no ads, no analytics and no tracking. Progress is stored 
 ## Credits
 
 - **Game design and artwork direction:** [Snigdha-pal205](https://github.com/Snigdha-pal205).
-- **Map outlines:** [Natural Earth](https://www.naturalearthdata.com/) (public domain), using the India point-of-view boundaries, simplified so neighbouring pieces fit exactly.
+- **Map outlines** use [Natural Earth 1:10m Admin 0, India POV](https://www.naturalearthdata.com/blog/admin-0-countries-point-of-views/) (public domain). Shared borders are simplified together. The board, pieces, and slots use the same outlines, including larger coastal islands.
 - **3D rendering:** [Three.js](https://threejs.org/) r158 (MIT licence), included in `js/vendor/`.
 - **Fonts:** [Fredoka](https://fonts.google.com/specimen/Fredoka) and [Lilita One](https://fonts.google.com/specimen/Lilita+One) from Google Fonts.

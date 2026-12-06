@@ -5,7 +5,7 @@
   'use strict';
   const T = THREE;
   const F3 = FF.three = {};
-  const touch0 = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);   // a phone / tablet
+  const touchDevice = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   F3.active = null;
 
   /* ---------- renderer ---------- */
@@ -13,11 +13,10 @@
     const canvas = document.createElement('canvas');
     canvas.id = 'gl';
     document.getElementById('wrap').insertBefore(canvas, FF.svg);
-    // phones with very dense screens don't need edge smoothing (it costs a lot there)
-    const r = new T.WebGLRenderer({ canvas, antialias: !(touch0 && (window.devicePixelRatio || 1) >= 2), powerPreference: 'high-performance' });
+    // Keep the edges of small flags and map pieces smooth even at the adaptive pixel-ratio floor.
+    const r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     // phones have very dense screens: 1.5× is sharp enough and far lighter to draw (less lag)
-    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    r.setPixelRatio(Math.min(touch ? 1.5 : 2, window.devicePixelRatio || 1));
+    r.setPixelRatio(Math.min(touchDevice ? 1.5 : 2, window.devicePixelRatio || 1));
     r.outputColorSpace = T.SRGBColorSpace;
     r.toneMapping = T.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -170,16 +169,13 @@
     t.anisotropy = 4;
     return t;
   };
-  /* a painted background picture (cached) */
-  /* On a wide screen the picture keeps its exact place in the middle (so the poster's
-     PLAY button still lines up), and the sides are filled with a soft, blurred, zoomed-in
-     copy of the same picture that blends into it — no empty bars.                        */
+  /* Background measurements are in original artwork pixels. */
   const bgCache = {}, bgImgs = {};
   /* Backgrounds always fill the WHOLE screen, sharp (no blurred sides): on a wide phone the
      picture is scaled to the full width and a little is trimmed from its top/bottom instead.
      FF.bgMap(name) tells every screen where a point of the picture is on the stage, so things
      drawn on top (the PLAY button, the path the friends walk on) always line up.            */
-  const BG_SIZE = { 'title.jpg': [1672, 941], 'festival.jpg': [1672, 941], 'ocean.jpg': [1672, 941] };
+  const BG_SIZE = { 'title.jpg': [1672, 941], 'festival.jpg': [1672, 941], 'activity-field.jpg': [1672, 941], 'river-meadow.png': [1685, 933], 'ocean.jpg': [1672, 941] };
   const BG_TOP = { 'title.jpg': 0.2, 'festival.jpg': 0.35, 'ocean.jpg': 0.5 };   // share of the trim taken from the top
   FF.bgMap = function (name) {
     const sz = BG_SIZE[name] || [1672, 941], IW = sz[0], IH = sz[1];
@@ -188,33 +184,57 @@
     const top = (IH - vh) * (BG_TOP[name] === undefined ? 0.5 : BG_TOP[name]);
     return { s, top, vh, x: ix => -FF.OX + ix * s, y: iy => (iy - top) * s };
   };
-  function bgCompose(img, VW, name) {
+  function bgCompose(img, name, focus) {
     const IW = img.naturalWidth, IH = img.naturalHeight;
     const M = FF.bgMap(name), sz = BG_SIZE[name] || [IW, IH], kk = IH / sz[1];
     const vh = Math.round(M.vh * kk), top = Math.round(M.top * kk);
     const c = document.createElement('canvas'); c.width = IW; c.height = vh;
-    c.getContext('2d').drawImage(img, 0, -top);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, -top);
+    // Restore the original soft ocean presentation on the 3D map only.
+    if (focus && name === 'ocean.jpg') {
+      ctx.globalAlpha = .88;
+      ctx.filter = 'blur(4px) saturate(0.8)';
+      ctx.drawImage(img, -6, -top-6, IW+12, IH+12);
+      ctx.filter = 'none'; ctx.globalAlpha = 1;
+      const wash = ctx.createLinearGradient(0,0,0,vh);
+      wash.addColorStop(0,'rgba(16,38,56,.42)');
+      wash.addColorStop(.55,'rgba(27,49,58,.18)');
+      wash.addColorStop(1,'rgba(32,38,42,.29)');
+      ctx.fillStyle = wash; ctx.fillRect(0,0,IW,vh);
+      ctx.save(); ctx.translate(IW*.5,vh*.49); ctx.scale(IW*.66,vh*.78);
+      const vignette = ctx.createRadialGradient(0,0,.35,0,0,1);
+      vignette.addColorStop(0,'rgba(14,29,40,0)');
+      vignette.addColorStop(1,'rgba(14,29,40,.35)');
+      ctx.fillStyle = vignette; ctx.fillRect(-1,-1,2,2); ctx.restore();
+    }
     return c;
   }
+
   /* returns the finished texture, or null and calls ready(tex) once the picture has loaded */
-  F3.bgTex = function (name, ready) {
-    const VW = FF.VW, key = name + '@' + VW;
-    if (bgCache[key]) return bgCache[key];
+  F3.bgTex = function (name, ready, focus = false) {
+    const VW = FF.VW, key = focus ? name + ':focus' : name;
+    if (bgCache[key]?.width === VW) return bgCache[key].texture;
     let img = bgImgs[name];
     if (!img) { img = bgImgs[name] = new Image(); img.src = 'assets/bg/' + name; }
     const make = () => {
-      if (!bgCache[key]) {
-        const t = new T.CanvasTexture(bgCompose(img, VW, name));
-        t.colorSpace = T.SRGBColorSpace; t.userData.keep = true;
-        bgCache[key] = t;
+      if (bgCache[key]?.width !== FF.VW) {
+        bgCache[key]?.texture.dispose();
+        const texture = new T.CanvasTexture(bgCompose(img, name, focus));
+        texture.colorSpace = T.SRGBColorSpace;
+        texture.generateMipmaps = false;
+        texture.minFilter = T.LinearFilter;
+        texture.userData.keep = true;
+        texture.needsUpdate = true;
+        bgCache[key] = { width: FF.VW, texture };
       }
-      return bgCache[key];
+      return bgCache[key].texture;
     };
     if (img.complete && img.naturalWidth) return make();
-    img.addEventListener('load', () => { const t = make(); if (ready) ready(t); }, { once: true });
+    img.addEventListener('load', () => { if (FF.VW === VW) { const t = make(); if (ready) ready(t); } }, { once: true });
     return null;
   };
-  F3.preloadBg = names => names.forEach(n => F3.bgTex(n));
+  F3.preloadBg = (names, focus) => names.forEach(n => F3.bgTex(n, null, focus));
   F3.skyTex = function (top, bottom) {
     return F3.canvasTex(4, 256, (ctx, w, h) => {
       const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -256,11 +276,13 @@
       this.scene = new T.Scene();
       this.scene.environment = F3.env;
       this.bgName = o.bg || null;
+      this.bgFocus = !!o.focus;
       if (o.bg) {
         this.setBg();
       } else this.scene.background = F3.skyTex(o.skyTop, o.skyBottom);
       if (o.shadowGround !== undefined) {
-        const sg = new T.Mesh(new T.PlaneGeometry(80, 80), F3.ownMat(new T.ShadowMaterial({ opacity: 0.22 })));
+        // This invisible receiver must never cut off foreground PNG trays or pieces.
+        const sg = new T.Mesh(new T.PlaneGeometry(80, 80), F3.ownMat(new T.ShadowMaterial({ opacity: 0.22, depthWrite: false })));
         sg.rotation.x = -Math.PI / 2; sg.position.y = o.shadowGround; sg.receiveShadow = true; this.scene.add(sg);
       }
       if (o.fog !== false && !o.bg) this.scene.fog = new T.Fog(o.fogColor || 0xbfe3fb, o.fogNear || 45, o.fogFar || 130);
@@ -295,7 +317,7 @@
     }
     setBg() {
       const name = this.bgName, VW = FF.VW;
-      const t = F3.bgTex(name, tex => { if (this.bgName === name && FF.VW === VW) this.scene.background = tex; });
+      const t = F3.bgTex(name, tex => { if (this.bgName === name && FF.VW === VW) this.scene.background = tex; }, this.bgFocus);
       if (t) this.scene.background = t;
       else if (!this.scene.background) this.scene.background = new T.Color('#8fd3ff');
     }
@@ -366,6 +388,16 @@
     });
     t.wrapS = t.wrapT = T.RepeatWrapping;
     return t;
+  };
+  F3.pieceTray = function (parent, tl, br, z) {
+    const width = br.x - tl.x + 0.28, height = tl.y - br.y + 0.28;
+    const x = (tl.x + br.x) / 2, y = (tl.y + br.y) / 2;
+    const tex=FF.pngArt.texture(FF.pngArt.roles.secondary,1024,Math.max(128,Math.round(1024*height/width)));
+    const mat=F3.ownMat(new T.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.04,side:T.DoubleSide,toneMapped:false}));
+    const tray=F3.mesh(new T.PlaneGeometry(width,height),mat,x,y,z-.067,1,1,1,parent);
+    tray.userData.pngAsset=FF.pngArt.roles.secondary;
+    tray.userData.boardRole='secondary';
+    return tray;
   };
   F3.pine = function (parent, x, y, z, h, i) {
     const g = F3.group(parent, x, y, z);
@@ -600,7 +632,7 @@
     const geo = new T.PlaneGeometry(0.16, 0.1);
     const g = F3.group(w.scene);
     const bits = [];
-    const count = Math.round((n || 120) * (touch0 ? 0.5 : 0.75));
+    const count = Math.round((n || 120) * (touchDevice ? 0.5 : 0.75));
     for (let i = 0; i < count; i++) {
       const m = new T.Mesh(geo, F3.toy(cols[i % cols.length], { side: T.DoubleSide }));
       m.castShadow = false;

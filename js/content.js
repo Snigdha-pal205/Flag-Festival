@@ -11,8 +11,6 @@
 window.FF_CONTENT = {
   title: "Flag Festival",
 
-  /* The player's name — shown on the golden flag reward. Change it to the child's name. */
-  playerName: "Champion",
   set: "North Africa",
 
   /* Paint pots that are not in a flag (used for the "extra wrong colours" in Hard) */
@@ -51,9 +49,9 @@ window.FF_CONTENT = {
       friend: { name: "Hiru", kind: "elephant", animal: "deer", he: "They", sound: "trumpet" } },
     { id: "nepal", name: "Nepal", flag: "nepal", label: [84.0, 28.4], labelSize: 0.2,
       friend: { name: "Leo", kind: "elephant", animal: "lion", he: "They", sound: "trumpet" } },
-    { id: "bhutan", name: "Bhutan", flag: "bhutan", label: [90.4, 28.6], labelSize: 0.17,
+    { id: "bhutan", name: "Bhutan", flag: "bhutan", label: [90.4, 27.5], labelSize: 0.17,
       friend: { name: "Gigi", kind: "elephant", animal: "giraffe", he: "They", sound: "trumpet" } },
-    { id: "bangladesh", name: "Bangladesh", flag: "bangladesh", lookalike: "japan", label: [90.2, 21.2], labelSize: 0.2,
+    { id: "bangladesh", name: "Bangladesh", flag: "bangladesh", lookalike: "japan", label: [90.2, 23.45], labelSize: 0.2,
       friend: { name: "Hiru", kind: "elephant", animal: "deer", he: "They", sound: "trumpet" } },
     { id: "china", name: "China", flag: "china", lookalike: "vietnam", label: [102.0, 35.0],
       friend: { name: "Leo", kind: "elephant", animal: "lion", he: "They", sound: "trumpet" } }
@@ -172,7 +170,7 @@ window.FF_CONTENT = {
       { id: "saffron", label: "saffron stripe", colour: "orange", hex: "#FF9933", stripe: true, shape: { t: "rect", x: 0, y: 0,     w: 300, h: 66.7 } },
       { id: "white",   label: "white stripe",   colour: "white",  hex: "#FFFFFF", stripe: true, shape: { t: "rect", x: 0, y: 66.7,  w: 300, h: 66.6 } },
       { id: "green",   label: "green stripe",   colour: "green",  hex: "#138808", stripe: true, shape: { t: "rect", x: 0, y: 133.3, w: 300, h: 66.7 } },
-      { id: "wheel",   label: "blue wheel",     colour: "blue",   hex: "#000080", needs: ["saffron", "white", "green"], shape: { t: "wheel", cx: 150, cy: 100, r: 25 } }
+      { id: "wheel",   label: "Ashoka Chakra",  colour: "blue",   hex: "#000080", needs: ["saffron", "white", "green"], shape: { t: "wheel", cx: 150, cy: 100, r: 25 } }
     ] },
     jordan: { name: "Jordan", w: 400, h: 200, lookalikeOnly: true, parts: [
       { id: "black", colour: "black", hex: "#000000", shape: { t: "rect", x: 0, y: 0,     w: 400, h: 66.7 } },
@@ -219,19 +217,19 @@ window.FF_CONTENT = {
     mapNearly: "Nearly! Try again.",
     mapHint: "Look! It goes here.",
     goodJob: "Good job!",
-    lookFlag: "Look carefully! This is the flag of {country}!",
-    rainOh: "Oh no! Let's paint it again!",
     colourNow: "Now let's paint {country}'s flag!",
     pickColour: "Pick a paint pot first!",
     lookAgain: "Hmm, look again!",
     colourHint: "Try this colour!",
     cardHelp: "Let's look at the flag card!",
     itMatches: "Look! Your flag matches!",
-    paintIntro: "Grumble rained on {country}'s flag! Paint it!",
+    lookFlag: "Look carefully! This is the flag of {country}!",
+    rainOh: "Oh no! Let's paint it again!",
+    paintIntro: "Paint {country}'s flag! Tap the flag card if you want a peek.",
 
-    jigsawIntro: "Grumble tore {country}'s flag! Put the pieces back.",
+    jigsawLook: "Look! This is {country}'s flag.",
+    jigsawIntro: "Grumble split the flag! Move the four pieces until they fit.",
     jigsawHint: "This piece goes here!",
-    jigsawExtra: "That piece is from another flag!",
 
     catchIntro: "Grumble is dropping flags! Catch {country}'s flag!",
     catchHint: "Move the basket! Catch this one!",
@@ -247,17 +245,16 @@ window.FF_CONTENT = {
     quizRight: "Yes! That's {country}'s flag!",
     praise: ["Yay!", "Well done!", "Wonderful!", "Shabaash!", "Super!", "You did it!"],
     paradeTime: "It's parade time!",
-    /* the story of the three friends */
-    storyStart: "Oh no! Our friends lost their real flags! Let's help them get their flags back!",
-    map3Put: "Put the two countries back on the map!",
-    map3Done: "Both are back on the map! Well done!",
-    stepColour: "Let's help {friend}! Colour the flag!",
-    stepBuild: "Let's help {friend}! Build the flag!",
-    stepJigsaw: "Let's help {friend}! Fix the flag jigsaw!",
-    stepCatch: "Let's help {friend}! Catch the flag!",
-    revealAsk: "Which one is {country}'s flag? Put it in the box for {friend}!",
-    revealYes: "Yes! {friend} has the real flag of {country}!",
-    storyEnd: "Hooray! Every friend has a real flag! Parade time!",
+    /* Globe adventure */
+    map3Put: "Put the three countries back on the map!",
+    map3Done: "All three are back on the map!",
+    stepPaint: "Let's paint the flag of {country}!",
+    stepBuild: "Build the flag of {country}!",
+    stepJigsaw: "Put the flag of {country} back together!",
+    stepCatch: "Catch the flag of {country}!",
+    revealAsk: "Find the flag of {country}. Drag it into the box!",
+    revealYes: "Yes! That's the flag of {country}!",
+    storyEnd: "You restored all three flags!",
     allDone: "Every flag is ready! Hooray!",
     grumbleJoin: "Grumble, come and join the parade!",
     grumbleYay: "Really? Thank you!",
@@ -268,5 +265,5 @@ window.FF_CONTENT = {
   /* Recorded voice files can be dropped in later (GDD: real voice actor).
      Map a line key (or a country/colour name) to an audio file, e.g. "mapPut": "audio/voice/map_put.mp3".
      Anything not listed here is spoken by the browser's Indian English voice. */
-  voiceFiles: {}
+  voiceFiles: { puzzleOpening: "assets/audio/puzzle-invitation.wav" }
 };

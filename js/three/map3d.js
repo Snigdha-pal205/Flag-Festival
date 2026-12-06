@@ -1,5 +1,4 @@
-/* Flag Festival 3D — the North Africa map as a toy board: a glossy sea, raised countries
-   with little 3D landmarks, name labels, and a glowing slot for the missing piece.     */
+/* Flag Festival 3D — country pieces, raised land, and matching slots. */
 (function (FF) {
   'use strict';
   const T = THREE;
@@ -8,29 +7,55 @@
   const GEO = () => FF.geo;
   M.COL = { algeria: '#ffb000', tunisia: '#1fbf3f', libya: '#ff5a1f', egypt: '#ffe100', sudan: '#ff3f8e', chad: '#1e90ff', niger: '#8f3fe0',
     afghanistan: '#8f3fe0', pakistan: '#1fbf3f', india: '#ff8a1f', nepal: '#1e90ff', bhutan: '#ffe100', bangladesh: '#ff3f8e', china: '#ff4b3a' };
-  /* the glowing "?" flag picture (assets/bg/mystery-flag.png), loaded once */
+  /* The glowing "?" flag picture, loaded once. */
   let mysteryTex = null;
   M.mysteryTex = function () {
-    if (!mysteryTex) { mysteryTex = new T.TextureLoader().load('assets/bg/mystery-flag.png'); mysteryTex.colorSpace = T.SRGBColorSpace; mysteryTex.userData.keep = true; }
+    if (!mysteryTex) { mysteryTex = new T.TextureLoader().load('assets/bg/mystery-flag.webp'); mysteryTex.colorSpace = T.SRGBColorSpace; mysteryTex.userData.keep = true; }
     return mysteryTex;
   };
   M.MYSTERY_ASPECT = 900 / 674;
-  const DEPTH = 22;
+  const DEPTH = 14;
 
-  function shapeFrom(pts, clamp) {
-    const W = GEO().W, H = GEO().H;
-    const v = pts.map(p => new T.Vector2(clamp ? FF.clamp(p[0], 0, W) : p[0], -(clamp ? FF.clamp(p[1], 0, H) : p[1])));
-    return new T.Shape(v);
+  function shapeFrom([outer, ...holes]) {
+    const vectors = ring => ring.map(([x, y]) => new T.Vector2(x, -y));
+    const shape = new T.Shape(vectors(outer));
+    shape.holes = holes.map(ring => new T.Path(vectors(ring)));
+    return shape;
   }
-  function parseD(d) { // our own "M x y L x y ... Z" paths back to points
-    return d.replace(/[MZ]/g, '').split('L').map(s => s.trim().split(/\s+/).map(Number)).filter(p => p.length === 2 && !isNaN(p[0]));
-  }
-  function extrude(shape, depth, mat, bevel) {
-    const geo = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel !== false, bevelThickness: 3, bevelSize: 2.5, bevelSegments: 3, curveSegments: 6 });
+  function extrude(polygons, depth, mat) {
+    // A straight side keeps the top and bottom footprints identical to the geographic rings.
+    const geo = new T.ExtrudeGeometry(polygons.map(shapeFrom), { depth, bevelEnabled: false });
     const m = new T.Mesh(geo, mat);
     m.rotation.x = -Math.PI / 2;
     m.castShadow = true; m.receiveShadow = true;
     return m;
+  }
+
+  function slotOutline(country, elevation) {
+    const { x, y, w, h } = country.bbox;
+    const padding = 6, width = w + 2 * padding, height = h + 2 * padding;
+    const tex = F3.canvasTex(Math.min(2048, Math.ceil(width * 4)), Math.min(2048, Math.ceil(height * 4)), (ctx, cw, ch) => {
+      ctx.scale(cw / width, ch / height);
+      ctx.translate(padding - x, padding - y);
+      ctx.beginPath();
+      country.polygons.forEach(polygon => polygon.forEach(([first, ...points]) => {
+        ctx.moveTo(first[0], first[1]);
+        points.forEach(p => ctx.lineTo(p[0], p[1]));
+        ctx.closePath();
+      }));
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(41, 25, 16, .65)';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.min(3.6, Math.max(2.3, Math.min(w, h) * 0.1));
+      ctx.stroke();
+    });
+    const mat = F3.ownMat(new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+    const mesh = new T.Mesh(new T.PlaneGeometry(width, height), mat);
+    mesh.position.set(country.cx, elevation, country.cy);
+    mesh.rotation.x = -Math.PI / 2;
+    return mesh;
   }
 
   /* little landmarks, in map-pixel units (y up) */
@@ -54,12 +79,11 @@
     if (!cmats[hex]) { cmats[hex] = new T.MeshLambertMaterial({ color: hex }); }
     return cmats[hex];
   };
-  M.country = function (id, o) {
-    o = o || {};
+  M.country = function (id) {
     const G = GEO();
     const c = G.countries[id];
     const g = new T.Group();
-    const body = extrude(shapeFrom(c.pts, true), DEPTH, M.mat(M.COL[id]));   // (cut at the board's edge on a zoomed map)
+    const body = extrude(c.polygons, DEPTH, M.mat(M.COL[id]));
     g.add(body);
     const top = DEPTH + 3;
     (G.decor[id] || []).forEach(dc => { const p = G.P(dc[1], dc[2]); decor(g, dc[0], p[0], p[1], top); });
@@ -88,43 +112,70 @@
     const k = o.k || 0.0105;
     const ox = (o.x || 0) - G.W * k / 2, oz = (o.z || 0) - G.H * k / 2;
     const root = F3.group(w.scene);
-    // wooden frame + glossy sea
+    // One molded base closes the underside and joins all four rounded corners.
     const BW = G.W * k, BH = G.H * k;
-    const sea = F3.B(root, BW, 0.2, BH, F3.ownMat(new T.MeshStandardMaterial({ color: '#4aa6dc', roughness: 0.3, envMapIntensity: 0.8 })), ox + BW / 2, -0.1, oz + BH / 2); sea.receiveShadow = true;
-    const wood = F3.toy('#8a5a32');
-    [[BW + 0.5, 0.36, 0.25, ox + BW / 2, oz - 0.125], [BW + 0.5, 0.36, 0.25, ox + BW / 2, oz + BH + 0.125], [0.25, 0.36, BH, ox - 0.125, oz + BH / 2], [0.25, 0.36, BH, ox + BW + 0.125, oz + BH / 2]]
-      .forEach(b => F3.B(root, b[0], b[1], b[2], wood, b[3], 0, b[4]));
+    const centerX = ox + BW / 2, centerZ = oz + BH / 2;
+    const baseW=BW+.5,baseH=BH+.5,r=.18;
+    const x0=-baseW/2,x1=baseW/2,y0=-baseH/2,y1=baseH/2;
+    const outline=new T.Shape();
+    outline.moveTo(x0+r,y0);outline.lineTo(x1-r,y0);
+    outline.quadraticCurveTo(x1,y0,x1,y0+r);outline.lineTo(x1,y1-r);
+    outline.quadraticCurveTo(x1,y1,x1-r,y1);outline.lineTo(x0+r,y1);
+    outline.quadraticCurveTo(x0,y1,x0,y1-r);outline.lineTo(x0,y0+r);
+    outline.quadraticCurveTo(x0,y0,x0+r,y0);outline.closePath();
+    const baseGeo=new T.ExtrudeGeometry(outline,{depth:.16,bevelEnabled:true,
+      bevelSize:.04,bevelThickness:.04,bevelSegments:4,curveSegments:12,steps:1});
+    const base=new T.Mesh(baseGeo,[F3.toy('#fff4d8',{rough:.3}),F3.toy('#8ca779',{rough:.3})]);
+    base.rotation.x=-Math.PI/2;base.position.set(centerX,-.34,centerZ);
+    base.castShadow=base.receiveShadow=true;base.userData.mapBoardBase=true;root.add(base);
+    // A continuous raised rim has a real opening: its cap cannot cover the map.
+    const rimShape=outline.clone(),hole=new T.Path();
+    const hx=(BW+.10)/2,hy=(BH+.10)/2;
+    hole.moveTo(-hx,-hy);hole.lineTo(-hx,hy);hole.lineTo(hx,hy);hole.lineTo(hx,-hy);hole.closePath();
+    rimShape.holes.push(hole);
+    const frameGeo=new T.ExtrudeGeometry(rimShape,{depth:.26,bevelEnabled:true,
+      bevelSize:.04,bevelThickness:.04,bevelSegments:4,curveSegments:12,steps:1});
+    const frame=new T.Mesh(frameGeo,[F3.toy('#fff4d8',{rough:.3}),F3.toy('#8ca779',{rough:.3})]);
+    frame.rotation.x=-Math.PI/2;frame.position.set(centerX,-.12,centerZ);
+    frame.castShadow=frame.receiveShadow=true;root.add(frame);
+    const sea = F3.B(root, BW, 0.2, BH, F3.toy('#58a7c4', { rough: 0.35 }), centerX, -0.1, centerZ); sea.receiveShadow = true;
+    const rimW=BW+.58,rimH=BH+.58,tw=1024,th=Math.round(tw*rimH/rimW);
+    const rimTex=FF.pngArt.texture(FF.pngArt.roles.primary,tw,th,true,tw*.27/rimW);
+    const rimMat=F3.ownMat(new T.MeshBasicMaterial({map:rimTex,transparent:true,alphaTest:.03,depthWrite:false,toneMapped:false}));
+    const rim=new T.Mesh(new T.PlaneGeometry(rimW,rimH),rimMat);
+    rim.rotation.x=-Math.PI/2;rim.position.set(centerX,.208,centerZ);rim.userData.pngAsset=FF.pngArt.roles.primary;rim.userData.boardRole='primary';root.add(rim);
     // little white wave rings on the sea
     [[120, 40], [330, 25], [520, 45], [700, 80], [760, 210], [60, 80]].forEach(p => { const r = new T.Mesh(F3.geo.torus(0.12, 0.018, Math.PI), F3.toy('#ffffff', { rough: 0.2 })); r.position.set(ox + p[0] * k, 0.02, oz + p[1] * k); r.rotation.x = -Math.PI / 2; root.add(r); });
     // map space (pixels): world-aligned, scaled
     const mapG = F3.group(root, ox, 0, oz); mapG.scale.setScalar(k);
     // other lands, lower and pale
-    Object.keys(G.other).forEach(key => { mapG.add(extrude(shapeFrom(parseD(G.other[key]), true), 9, M.mat('#efe6cf'))); });
-    // o.missing: one country id, or a list of them (the 3-friend story uses three empty slots)
+    mapG.add(extrude(G.land, 6, M.mat('#efe6cf')));
+    // o.missing: one country id, or a list of them.
     const missing = [].concat(o.missing || []);
     const nodes = {};
     Object.keys(G.countries).forEach(id => { if (!missing.includes(id)) { nodes[id] = M.country(id); mapG.add(nodes[id]); } });
     // the empty slots
     const slots = {};
-    missing.forEach(mid => {
+    const slotColor = '#142c66';
+    const gold = new T.Color('#ffdd74'), brightGold = new T.Color('#fff4ad');
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    missing.forEach((mid, i) => {
       const c = G.countries[mid];
       const slot = F3.group(mapG);
-      const floor = extrude(shapeFrom(c.pts), 17, M.mat('#243a73'), false);
+      const floor = extrude(c.polygons, DEPTH - 3, F3.ownMat(new T.MeshBasicMaterial({ color: slotColor, toneMapped: false })));
       slot.add(floor);
-      const curve = new T.CatmullRomCurve3(c.pts.filter((p, i) => i % 2 === 0).map(p => new T.Vector3(p[0], 19, p[1])), true);
-      const gm = F3.ownMat(new T.MeshBasicMaterial({ color: '#ffe100' }));
-      // the yellow ring: thinner around small countries, so their shape stays easy to see
-      const tubeR = FF.clamp(Math.min(c.bbox.w, c.bbox.h) * 0.08, 1.6, 6.5);
-      const ring = new T.Mesh(new T.TubeGeometry(curve, 300, tubeR, 8, true), gm);
-      slot.add(ring);
-      slot.userData.glowMat = gm;
-      slot.userData.setGlow = () => {};
-      // nothing floats over the hole: just the dark slot and its pulsing yellow ring
-      const ph = Object.keys(slots).length * 1.3;
+      const outline = slotOutline(c, DEPTH + 0.2);
+      slot.add(outline);
+      let highlighted = false;
+      slot.userData.setGlow = value => {
+        highlighted = value;
+        outline.material.color.copy(value ? brightGold : gold);
+        outline.material.opacity = 1;
+      };
+      slot.userData.setGlow(false);
       w.onUpdate((dt, t) => {
-        const pulse = 0.5 + 0.5 * Math.sin(t * 6 + ph);
-        gm.color.setRGB(1, 0.78 + pulse * 0.17, pulse * 0.15);
-        ring.scale.y = 1 + pulse * 0.4;
+        if (!slot.visible || !highlighted || reduced) return;
+        outline.material.opacity = 0.93 + 0.07 * Math.sin(t * 3);
       });
       slots[mid] = slot;
     });
@@ -135,7 +186,7 @@
       FF.C.countries.forEach(cn => {
         if (missing.includes(cn.id)) return;
         const lp = G.P(cn.label[0], cn.label[1]);
-        if (lp[0] < 30 || lp[0] > G.W - 30 || lp[1] < 20 || lp[1] > G.H - 20) return;   // off this (zoomed) map
+        if (lp[0] < 30 || lp[0] > G.W - 30 || lp[1] < 20 || lp[1] > G.H - 20) return;
         labels[cn.id] = M.label(root, cn, ox, oz, k);
       });
     }
@@ -143,16 +194,15 @@
       root, mapG, k, ox, oz, nodes, slot, slots, labels,
       toWorld(px, py, y) { return new T.Vector3(ox + px * k, y || 0, oz + py * k); },
       center(id) { const c = G.countries[id]; return api.toWorld(c.cx, c.cy, 0); },
-      fill(id) { nodes[id] = M.country(id); mapG.add(nodes[id]); if (slots[id]) { mapG.remove(slots[id]); delete slots[id]; } if (o.labels !== false) labels[id] = M.label(root, FF.C.countries.find(c => c.id === id), ox, oz, k); return nodes[id]; }
+      highlight(id) { Object.entries(slots).forEach(([key, target]) => target.userData.setGlow(key === id)); },
+      fill(id) { nodes[id] = M.country(id); mapG.add(nodes[id]); if (slots[id]) { slots[id].visible = false; delete slots[id]; } if (o.labels !== false) labels[id] = M.label(root, FF.C.countries.find(c => c.id === id), ox, oz, k); return nodes[id]; }
     };
     return api;
   };
   M.label = function (root, cn, ox, oz, k) {
     const p = GEO().P(cn.label[0], cn.label[1]);
-    // on a zoomed-in map, small countries' names grow with it (never bigger than the normal size)
-    const G = GEO(), zoom = G.view ? (G.K / (800 / 78)) : 1;
     const base = cn.labelSize || (cn.id === 'tunisia' ? 0.26 : 0.34);
-    const sp = F3.label(cn.name, { height: Math.min(0.36, base * zoom), size: 72, color: '#3b2a20' });
+    const sp = F3.label(cn.name, { height: base, size: 72, color: '#3b2a20' });
     sp.position.set(ox + p[0] * k, 0.75, oz + p[1] * k);
     root.add(sp);
     return sp;

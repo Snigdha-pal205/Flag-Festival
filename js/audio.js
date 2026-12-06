@@ -30,6 +30,13 @@
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* no speech */ }
   };
 
+  A.unlock = async function () {
+    A.init();
+    if (!ctx) return 'speechSynthesis' in window;
+    try { if (ctx.state !== 'running') await ctx.resume(); } catch (error) { return false; }
+    return ctx.state === 'running';
+  };
+
   const T = () => ctx.currentTime;
 
   function tone(o) {
@@ -79,6 +86,20 @@
 
   /* ---------- craft-table sound effects (GDD §9) ---------- */
   const S = {
+    globeTick(o) {
+      const speed = FF.clamp(o?.speed ?? 1, 0, 1);
+      const pitch = 470 + speed * 280;
+      // A short rounded "toi": resonant pitch drop, with a quiet tactile click.
+      tone({ f: pitch, f2: pitch * .46, glide: .105, dur: .115, vol: .12,
+        type: 'sine', attack: .003 });
+      tone({ f: pitch * 1.51, f2: pitch * .72, glide: .065, dur: .075,
+        vol: .025, type: 'triangle', lp: 1800 });
+      noise({ f: 1700, dur: .025, vol: .025, q: 3 });
+    },
+    globeStop() {
+      [523.25, 659.25, 783.99].forEach((f, i) =>
+        tone({ f, dur: .48, vol: .09, when: .12 + i * .085, type: 'sine', attack: .012 }));
+    },
     pick() { tone({ f: 660, f2: 990, dur: 0.09, vol: 0.18, type: 'triangle' }); noise({ f: 3000, dur: 0.05, vol: 0.06 }); },
     clunk() { // wooden puzzle piece sliding in
       tone({ f: 190, f2: 110, dur: 0.18, vol: 0.5, type: 'triangle' });
@@ -222,6 +243,7 @@
     if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, T(), 0.1);
   };
   A.isMusicOn = () => musicOn;
+  A.isUnlocked = () => !!ctx && ctx.state === 'running';
   A.duck = function (on) { if (musicBus && musicOn) musicBus.gain.setTargetAtTime(on ? 0.07 : 0.16, T(), 0.15); };
 
   /* ---------- voice ---------- */
@@ -249,10 +271,30 @@
     choose();
     speechSynthesis.onvoiceschanged = choose;
   }
-  let currentAudio = null;
+  const voiceBuffers = new Map();
+  const voiceCues = new Map();
+  let currentRecording = null;
+  A.preloadVoice = function (key) {
+    const file = FF.C.voiceFiles?.[key];
+    if (!ctx || !file) return;
+    if (!voiceBuffers.has(file)) {
+      const cueFile = key === 'puzzleOpening' ? fetch('assets/audio/puzzle-invitation.json').then(response => {
+        if (!response.ok) throw Error('Invitation mouth cues could not load');
+        return response.json();
+      }).then(data => voiceCues.set(file, data.mouthCues)) : Promise.resolve();
+      voiceBuffers.set(file, Promise.all([cueFile, fetch(file).then(response => {
+        if (!response.ok) throw new Error('Voice recording could not load');
+        return response.arrayBuffer();
+      }).then(buffer => ctx.decodeAudioData(buffer))]).then(([,buffer]) => buffer).catch(() => {
+        voiceBuffers.delete(file);
+        return null;
+      }));
+    }
+    return voiceBuffers.get(file);
+  };
   A.stopVoice = function () {
     try { speechSynthesis.cancel(); } catch (e) { /* */ }
-    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    if (currentRecording) currentRecording();
   };
   /* who: 'pip' | 'grumble' | 'friend' */
   A.say = function (text, o) {
@@ -263,24 +305,75 @@
       const file = o.key && FF.C.voiceFiles && FF.C.voiceFiles[o.key];
       A.stopVoice();
       A.duck(true);
-      if (file) {
-        currentAudio = new Audio(file);
-        currentAudio.onended = fin; currentAudio.onerror = fin;
-        currentAudio.play().catch(fin);
-        setTimeout(fin, 8000);
-        return;
+      const prepared = file && A.preloadVoice(o.key);
+      if (prepared) {
+        let source;
+        const complete = () => { currentRecording = null; fin(); };
+        currentRecording = () => {
+          for (const node of [source]) if (node) {
+            node.onended = null;
+            try { node.stop(); } catch (error) { /* already finished */ }
+          }
+          complete();
+        };
+        prepared.then(buffer => {
+          if (done) return;
+          if (!buffer || ctx.state !== 'running') {
+            currentRecording = null;
+            speak();
+            return;
+          }
+          source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(master);
+          source.onended = complete;
+          const now = ctx.currentTime + .025;
+          const samples = buffer.getChannelData(0).slice(), sampleRate = buffer.sampleRate;
+          const cues = voiceCues.get(file);
+          // Analyze the final, pause-inclusive recording offline. Play it once,
+          // unchanged, and sample its phonetic cues on the audible output clock.
+          const outputTime = () => {
+            if (ctx.state === 'running' && ctx.getOutputTimestamp) {
+              const stamp = ctx.getOutputTimestamp();
+              if (stamp.performanceTime>0) return stamp.contextTime+(performance.now()-stamp.performanceTime)/1000;
+            }
+            return ctx.currentTime;
+          };
+          const playback = {
+            key: o.key,
+            duration: buffer.duration,
+            getTime: () => outputTime()-now,
+            frame() {
+              const time = this.getTime();
+              if (time < 0 || time >= buffer.duration) return { shape: 'X', time, rms: 0 };
+              const position = time;
+              const centre = Math.floor(position*sampleRate), radius = Math.floor(sampleRate*.009);
+              let energy=0,count=0;
+              for(let i=Math.max(0,centre-radius);i<Math.min(samples.length,centre+radius);i++){energy+=samples[i]*samples[i];count++;}
+              const rms=Math.sqrt(energy/Math.max(1,count));
+              const shape = cues ? (cues.find(cue=>position>=cue.start && position<cue.end)?.value || 'X') :
+                rms<.014 ? 'X' : ['B','D','E'][Math.floor(position*10)%3];
+              return { shape, time, position, rms };
+            }
+          };
+          o.onPlayback?.(playback);
+          source.start(now);
+        });
+      } else speak();
+      function speak() {
+        if (!('speechSynthesis' in window)) { o.onPlayback?.(null); setTimeout(fin, 300 + text.length * 55); return; }
+        const u = new SpeechSynthesisUtterance(text);
+        if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-IN';
+        const who = o.who || 'pip';
+        u.pitch = who === 'grumble' ? 0.55 : who === 'friend' ? 1.05 : 1.3;
+        u.rate = who === 'grumble' ? 0.85 : o.fast ? 1.1 : 0.98;
+        u.volume = 1;
+        u.onstart = () => o.onPlayback?.(null);
+        u.onend = fin; u.onerror = fin;
+        try { speechSynthesis.speak(u); } catch (e) { fin(); }
+        // safety: some browsers never fire onend
+        setTimeout(fin, 1200 + text.length * 95);
       }
-      if (!('speechSynthesis' in window)) { setTimeout(fin, 300 + text.length * 55); return; }
-      const u = new SpeechSynthesisUtterance(text);
-      if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-IN';
-      const who = o.who || 'pip';
-      u.pitch = who === 'grumble' ? 0.55 : who === 'friend' ? 1.05 : 1.3;
-      u.rate = who === 'grumble' ? 0.85 : o.fast ? 1.1 : 0.98;
-      u.volume = 1;
-      u.onend = fin; u.onerror = fin;
-      try { speechSynthesis.speak(u); } catch (e) { fin(); }
-      // safety: some browsers never fire onend
-      setTimeout(fin, 1200 + text.length * 95);
     });
   };
 })(window.FF);

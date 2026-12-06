@@ -66,6 +66,14 @@ html, body {
 #stage .title-font, #stage .hand-letter { font-family: "Lilita One", "Fredoka", "Arial Rounded MT Bold", sans-serif; font-weight: 400; }
 
 .tappable { cursor: pointer; }
+.festival-control:focus-visible { outline: none; }
+.festival-focus { fill: none; stroke: #fff5d5; stroke-width: 4; opacity: 0; pointer-events: none; }
+.festival-control:focus-visible .festival-focus { opacity: 1; }
+.festival-play:hover .festival-play-face { filter: brightness(1.08); }
+.festival-bunting { transform-box: fill-box; transform-origin: 35% 0; animation: festival-sway 4.8s ease-in-out infinite; }
+.festival-mascot { transform-box: fill-box; transform-origin: 50% 100%; animation: festival-breathe 3.5s ease-in-out infinite; }
+@keyframes festival-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes festival-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.98); } }
 .draggable { cursor: grab; }
 .dragging { cursor: grabbing; }
 .no-hit { pointer-events: none; }
@@ -260,4 +268,40 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   .char-anim.idle, .eye, .wag, .flap, .letter-bounce, .btn-bob { animation: none; }
+  .festival-bunting, .festival-mascot { animation: none; }
 }
+
+/* Separate loading and mystery stages share the full-screen composition. */
+body.story-opening { background: #020513; }
+body.intro-loading { background: #78bde8 url('../assets/intro/loading-overview-v3.png') center / cover no-repeat; }
+body.intro-space { background: #020513 url('../assets/intro/space.png') center / cover no-repeat; }
+body.story-opening #gl { border-radius: 0; box-shadow: none; }
+body.story-opening #rotate { display: none; }
+.arcade-start { cursor: pointer; outline: none; }
+.arcade-start-face { transform-origin: 0 0; animation: arcade-breathe 3.8s ease-in-out infinite; transition: filter .2s, transform .2s; }
+.arcade-start-glow { transform-origin: 0 0; filter: blur(13px) brightness(1.3); animation: arcade-glow 3.8s ease-in-out infinite; }
+.arcade-start-echo { transform-origin: 0 0; animation: arcade-echo 4.8s ease-out infinite; }
+.arcade-start-orbit { transform-origin: 0 0; animation: arcade-orbit 14s linear infinite; opacity: .7; }
+.arcade-start:hover .arcade-start-face, .arcade-start:focus-visible .arcade-start-face {
+  animation: none; transform: scale(1.045); filter: brightness(1.1) drop-shadow(0 0 9px #90a4ff88);
+}
+.arcade-start:active .arcade-start-face { animation: none; transform: scale(.96); }
+.arcade-start:focus-visible { filter: drop-shadow(0 0 5px #e5eaff); }
+.arcade-start[aria-disabled="true"] { pointer-events: none; }
+.arcade-start[aria-disabled="true"] .arcade-start-face { animation: none; filter: brightness(1.15); }
+@keyframes arcade-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.022); } }
+@keyframes arcade-glow { 0%, 100% { opacity: .15; transform: scale(.99); } 50% { opacity: .45; transform: scale(1.05); } }
+@keyframes arcade-echo { 0% { opacity: .4; transform: scale(.95); } 75%, 100% { opacity: 0; transform: scale(1.16); } }
+@keyframes arcade-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .arcade-start-face, .arcade-start-glow, .arcade-start-echo, .arcade-start-orbit { animation: none; }
+}
+
+/* Picture controls retain large, keyboard-accessible hit areas. */
+.png-picture-button .png-button-face { transform-origin: 0 0; transition: transform .14s ease, filter .14s ease; }
+.png-picture-button:hover .png-button-face { transform: scale(1.05); }
+.png-picture-button:active .png-button-face { transform: scale(.94); }
+.png-picture-button:focus-visible { outline: none; }
+.png-picture-button .png-focus { opacity: 0; }
+.png-picture-button:focus-visible .png-focus { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .png-picture-button .png-button-face { transition: none; } }

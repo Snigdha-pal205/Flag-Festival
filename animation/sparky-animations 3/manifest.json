@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 3,
+  "title": "Sparky selected animation pack",
+  "sourceManifest": "runtime/character-upgrade/06-lucas-construction/manifest.json",
+  "animations": [
+    {
+      "id": "07-0final-idle-lookaround-wow",
+      "name": "0Final/Idle/Lookaround_Wow",
+      "title": "Lookaround Wow",
+      "category": "Idle & looks",
+      "duration": 3.266666889190674,
+      "kind": "animation",
+      "loop": false
+    }
+  ]
+}

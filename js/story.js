@@ -1,172 +1,348 @@
-/* Flag Festival — the story around the games (the friends lost their real flags):
-   · FriendParade  — opening (the friends march with "?" flags) and final (real flags) parade
-   · StepIntro     — before each game: which friend this step is for
-   · Reveal        — after a friend's 4th game: tap the right flag, the "?" becomes the real flag */
+/* Flag Festival — globe opening, activity introductions, and the final flag challenge. */
 (function (FF) {
   'use strict';
   const T = THREE;
   const F3 = FF.three;
   const H = FF.hud;
   const S = FF.story = {};
-  const GAME_NAMES = { colour: 'Colour the flag!', build: 'Build the flag!', jigsaw: 'Flag jigsaw!', catch: 'Catch the flag!' };
-  const GAME_LINES = { colour: 'stepColour', build: 'stepBuild', jigsaw: 'stepJigsaw', catch: 'stepCatch' };
+  const GAME_NAMES = { paint: 'Paint', build: 'Build', jigsaw: 'Puzzle', catch: 'Catch' };
+  const GAME_LINES = { paint: 'stepPaint', build: 'stepBuild', jigsaw: 'stepJigsaw', catch: 'stepCatch' };
 
-  /* ================= the parade of the friends ================= */
-  S.FriendParade = class extends FF.Scene3D {
+  const REGIONS = {
+    asia: { name: 'South Asia', lat: 23, lon: 85 },
+    africa: { name: 'North Africa', lat: 16, lon: 29 }
+  };
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // NASA Blue Marble, NASA/GSFC Earth Observatory (local 2048 × 1024 texture).
+  const globeMap = new T.TextureLoader().load('assets/bg/globe-blue-marble.png');
+  globeMap.colorSpace = T.SRGBColorSpace;
+  globeMap.anisotropy = 8;
+  globeMap.userData.keep = true;
+
+  S.Opening = class extends FF.Scene3D {
     start() {
-      const final = !!this.args.final;
-      FF.ui.showTop(false);
-      FF.friends.strip.hide();
-      FF.audio.music('festival');
-      const w = this.setWorld(FF.frontWorld({}));
-      this.input({});
-      const team = FF.friends.team;
-      const L = FF.el('g', {}, this.layer.top);
-      // they march in from the left, stop in a row in the middle, then (opening) march off right
-      const spots = team.length === 2 ? (final ? [300, 760] : [380, 850]) : [280, 620, 960];   // room for the big flags (and, at the end, the buttons)
-      // they walk ON the sandy path of the background picture (at picture row ~772, wherever
-      // that is on this screen)
-      const pathY = Math.min(700, FF.bgMap('festival.jpg').y(772));
-      this.sprites = team.map((m, i) => new FF.friends.Sprite(L, m, { h: 300, x: -260 - (team.length - 1 - i) * 300, y: pathY, walk: true, mood: final ? 4 : 1, flag: final ? m.flag : null }));
-      this.tick(dt => this.sprites.forEach(s => s.update(dt)));
-      FF.pip.show(1150, 300, 1.15);
-      FF.pip.spot = { x: 640, y: 90, w: 420, tail: 'right' };     // clear of the friends, the "?" flag and HOORAY
-      FF.pip.char.flying = true;
-      // marching: a gentle start and a gentle stop (sine ease), steady in between
-      const soft = k => (1 - Math.cos(k * Math.PI)) / 2;
-      const glide = (k, a, b) => {           // a: ease at the start? b: ease at the end?
-        if (a && b) return soft(k);
-        if (b) return Math.sin(k * Math.PI / 2);
-        if (a) return 1 - Math.cos(k * Math.PI / 2);
-        return k;
-      };
-      const march = (to, dur, a, b) => Promise.all(this.sprites.map((s, i) => { const x0 = s.x; s.walk = true; return this.tween(dur, k => { s.x = FF.lerp(x0, to[i], glide(k, a, b)); }, FF.ease.linear); }));
-      // tap a friend to hear their name (and, at the end, their country)
-      this.listen(FF.svg, 'pointerdown', e => {
-        const p = FF.toLocal(e);
-        const s = this.sprites.find(sp => Math.abs(p.x - sp.x) < 120 && p.y < sp.y && p.y > sp.y - 310);
-        if (!s) return;
-        s.hop(); FF.audio.sfx('pop');
-        FF.audio.say(final ? s.m.country.name + '!' : s.m.name + '!', { who: 'pip', key: final ? 'country_' + s.m.country.id : 'friend_' + s.m.kind });
+      FF.entrance.enter();
+      this.presentation = FF.entrance.frame();
+      document.body.classList.add('story-opening', 'intro-space');
+      this.onCleanup(() => {
+        document.body.classList.remove('story-opening', 'intro-space');
+        FF.pip.char.directed = false;
+        FF.pip.char.reset();
+        FF.audio.duck(false);
+        FF.entrance.leave();
       });
-      (async () => {
-        if (final) F3.confetti(w, new T.Vector3(0, 5, 0), 18, 7, 160);
-        await march(spots, 6.0, false, true);            // walk in, slowing down gently to a stop
+      FF.ui.showTop(false);
+      FF.audio.stopMusic();
+      const w = this.setWorld(new F3.World({ fog: false }));
+      FF.entrance.background(w, 'space');
+      const globe = this.globe = F3.group(w.scene);
+      const tilt = F3.group(globe);
+      const earth = this.earth = new T.Mesh(new T.SphereGeometry(1.75, 96, 64),
+        F3.ownMat(new T.MeshStandardMaterial({ map: globeMap, roughness: .34, metalness: .08,
+          emissive: '#12213a', emissiveIntensity: .14 })));
+      earth.name = 'NASA Blue Marble Earth';
+      tilt.add(earth);
+      w.sun.intensity = 1.8;
+      // Separate painted PNG stand with a PNG-textured Earth rotating inside it.
+      this.stand = FF.entrance.globeStand(globe);
+      // A soft blue atmospheric edge makes the globe read as a polished sphere.
+      const atmosphere = new T.Mesh(new T.SphereGeometry(1.79, 64, 40), F3.ownMat(new T.ShaderMaterial({
+        transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending,
+        vertexShader: `varying vec3 surfaceNormal; varying vec3 surfacePosition;
+          void main(){surfaceNormal=normalize(mat3(modelMatrix)*normal);
+            vec4 world=modelMatrix*vec4(position,1.);surfacePosition=world.xyz;
+            gl_Position=projectionMatrix*viewMatrix*world;}`,
+        fragmentShader: `varying vec3 surfaceNormal; varying vec3 surfacePosition;
+          void main(){float rim=pow(1.-abs(dot(normalize(surfaceNormal),normalize(cameraPosition-surfacePosition))),3.);
+            gl_FragColor=vec4(.20,.55,1.,rim*.35);}`
+      })));
+      atmosphere.name = 'Soft atmospheric rim'; globe.add(atmosphere);
+      globe.visible = false;
+      const frame = this.presentation;
+      let globeX = frame.globeX, globeY = frame.globeY;
+      const at = (x, y) => globe.position.copy(w.atZ(x, y, 0));
+      at(globeX, globeY);
+      earth.rotation.y = 0.55;
+      const guide = FF.pip, rio = guide.char;
+      rio.reset();
+      rio.directed = true;
+      guide.show(frame.characterX, 1420, frame.characterScale);
+      const reduce = reducedMotion();
+      const motion = (time, fn, ease) => this.tween(reduce ? Math.min(0.25, time) : time, fn, ease);
+      const look = (x, y, duration) => {
+        const fromX = rio.lookX, fromY = rio.lookY;
+        return motion(duration, k => rio.look(FF.lerp(fromX, x, k), FF.lerp(fromY, y, k)), FF.ease.inOut);
+      };
+      const handAt = (x, y, z) => w.toStage(globe.localToWorld(new T.Vector3(frame.portrait ? x*.7 : x, frame.portrait ? y-.2 : y, z)));
+      const { region } = this.args;
+      const destination = REGIONS[region];
+      const relayout = () => {
         if (!this.alive) return;
-        this.sprites.forEach(s => { s.walk = false; });
-        FF.audio.sfx(final ? 'cheer' : 'drumroll', final ? 1 : 0.5);
-        if (!final) {
-          this.sprites.forEach(s => s.setMood(1));
-          // the big glowing "?" flag: the flags are a mystery!
-          const mg = FF.el('g', { class: 'no-hit', opacity: 0 }, this.layer.top);
-          const mi = FF.el('g', {}, mg);
-          FF.el('image', { href: 'assets/bg/mystery-flag.png', x: -170, y: -127, width: 340, height: 254 }, mi);
-          this.tween(0.6, k => { mg.setAttribute('opacity', k.toFixed(2)); mi.setAttribute('transform', `scale(${(0.6 + 0.4 * k).toFixed(3)})`); }, FF.ease.back);
-          const stopBob = this.tick((dt, tt) => mg.setAttribute('transform', `translate(270 ${(170 + Math.sin(tt * 1.6) * 8).toFixed(1)}) rotate(${(Math.sin(tt * 1.1) * 3).toFixed(1)})`));
-          this.hideMystery = () => this.tween(0.5, k => mg.setAttribute('opacity', (1 - k).toFixed(2))).then(() => { stopBob(); mg.remove(); });
-          await FF.say('storyStart', {}, { hold: 700 });
-          if (!this.alive) return;
-          this.sprites.forEach(s => { s.setMood(2); s.hop(); });
-          await this.wait(500);
-          if (!this.alive) return;
-          this.hideMystery();
-          await march(spots.map(x => x + 1150 + FF.OX), 6.5, true, false);   // set off gently, walk away
-          if (!this.alive) return;
-          this.end();
-          return;
+        Object.assign(frame, FF.entrance.frame());
+        globeX = frame.globeX; globeY = frame.globeY;
+        if (this.waitingForYes) {
+          guide.show(frame.characterX, 770, frame.characterScale);
+          guide.spot = frame.question;
+          guide.say('Kya… khelega puzzle?', { displayOnly: true, size: frame.questionSize, hold: 60000 });
+          FF.place(this.startGroup, frame.buttonX, frame.buttonY, frame.buttonScale);
         }
-        // final: everyone dances with their real flag, confetti and the way home / play again
-        this.sprites.forEach(s => { s.setMood(4); s.hop(); });
-        this.banner('HOORAY!');
-        const boom = () => { if (!this.alive) return; FF.audio.sfx('cheer'); F3.confetti(w, new T.Vector3(FF.rand(-4, 4), 5, 0), 12, 4, 120); };
-        boom(); this.after(2500, boom); this.after(5000, boom);
-        await FF.say('storyEnd', {}, { hold: 99999 });
+      };
+      FF.onLayout.add(relayout); this.onCleanup(() => FF.onLayout.delete(relayout));
+      (async () => {
+        await this.wait(1200);
+        FF.audio.music('festival');
+        FF.audio.sfx('pop');
+        await motion(2.1, (k, time) => {
+          const overshoot = reduce ? 0 : Math.sin(time * Math.PI) * k * 12;
+          guide.y = FF.lerp(1420, 770, k) - overshoot;
+          rio.lean = Math.sin(time * Math.PI) * -.085;
+          rio.entry = -overshoot / 70;
+          guide.place();
+        }, FF.ease.inOut);
+        await motion(0.45, (k, time) => {
+          rio.entry = reduce ? 0 : Math.sin(Math.PI * 2 * time) * (1 - time) * 1.1;
+        }, FF.ease.linear);
+        rio.play('lookaround');
+        await look(-0.84, -.08, .29);
+        await this.wait(160);
+        await look(.84, -.04, .44);
+        await this.wait(160);
+        await look(0, 0, .25);
+        await this.wait(1850);
+        rio.playClip('idle', true);
+        guide.spot = frame.question;
+        rio.questionAct = true;
+        await Promise.all([
+          guide.say('Kya… khelega puzzle?', { key: 'puzzleOpening', size: frame.questionSize, hold: 60000, acting: true }),
+          this.wait(2100)
+        ]);
+        if (!this.alive) return;
+        rio.questionAct = false;
+        this.invitationFinished = true;
+        clearTimeout(guide._hideT);
+        await this.wait(300);
+        const agreed = await this.askToPlay();
+        if (!agreed || !this.alive) return;
+        guide.clearBubble();
+        globe.visible = true;
+        FF.audio.sfx('whoosh');
+        const introScale = guide.s;
+        await motion(.95, k => {
+          guide.s = FF.lerp(introScale, (frame.portrait ? 2.6 : 3.7) * .95, k);
+          guide.x = FF.lerp(frame.characterX, frame.entryX, k); guide.place();
+          rio.look(.67 * k, .16 * k);
+          globe.scale.setScalar(Math.max(0.001, k*frame.globeScale));
+          at(FF.lerp(globeX+180, globeX, k), globeY + (1 - k) * 180);
+        }, FF.ease.out);
+        rio.play('push');
+        // Wind up before moving. The eyes stay on the globe as the shoulder pulls back.
+        await motion(.34, k => {
+          rio.brace = k;
+          rio.lean = -.13 * k;
+          guide.x = FF.lerp(frame.entryX, frame.entryX-12, k); guide.place();
+          rio.gesture(handAt(-1.34, -1.03, .45), .22 * k, -.5 * k);
+        }, FF.ease.inOut);
+        // Make contact, then snap the wrist across the surface to launch the spin.
+        await motion(.29, k => {
+          guide.x = FF.lerp(frame.entryX-12, frame.contactX, k); guide.place();
+          rio.brace = 1 - k;
+          rio.lean = FF.lerp(-.13, .14, k);
+          rio.gesture(handAt(-1.05, -1.36, .34), FF.lerp(.22, 1, k), -.5);
+        }, FF.ease.in);
+        // The palm plants on the rim briefly before the wrist accelerates through it.
+        await motion(.11, k => {
+          rio.lean = FF.lerp(.14, .164, k);
+          rio.gesture(handAt(-1.05, -1.36, .34), 1, -.5);
+        }, FF.ease.out);
+        FF.audio.sfx('tap');
+        await motion(.15, k => {
+          guide.x = FF.lerp(frame.contactX, frame.flickX, k); guide.place();
+          rio.lean = FF.lerp(.164, .205, k);
+          rio.gesture(handAt(FF.lerp(-1.05,-.70,k), FF.lerp(-1.36,-1.50,k), FF.lerp(.34,.56,k)), 1, FF.lerp(-.5, 1, k));
+          earth.rotation.y = FF.lerp(.55, -.22, k);
+          globe.rotation.z = -.045 * k;
+        }, FF.ease.in);
+        FF.audio.sfx('whoosh');
+        FF.audio.duck(true);
+        const spinTitle = H.text(this.layer.top, 'Where will we go?', 640, 108, frame.portrait ? 29 : 44,
+          { fill: '#fff3d4', stroke: '#571726' });
+        const endAngle = -Math.PI / 2 - T.MathUtils.degToRad(destination.lon) - (reduce ? 0 : Math.PI * 14);
+        const spinStart = -.22, tickCount = 44;
+        let lastTick = 0;
+        this.spinDuration = reduce ? .25 : 8.2;
+        this.spinTicks = [];
+        // Constant angular drag: fast launch, steadily increasing tick intervals,
+        // zero angular velocity at the exact geographical destination.
+        await motion(8.2, (k, time) => {
+          this.spinProgress = time;
+          earth.rotation.y = FF.lerp(spinStart, endAngle, k);
+          tilt.rotation.x = T.MathUtils.degToRad(destination.lat) * k;
+          const follow = FF.ease.inOut(Math.min(1, time * 8.2 / .68));
+          guide.x = FF.lerp(frame.flickX, frame.portrait ? 565 : 455, follow);
+          guide.y = FF.lerp(770, frame.portrait ? 1050 : 770, follow);
+          guide.s = FF.lerp((frame.portrait ? 2.6 : 3.7) * .95, (frame.portrait ? 2.3 : 3.35) * .95, follow); guide.place();
+          rio.lean = .205 * (1 - follow);
+          rio.gesture(handAt(-.70, FF.lerp(-1.50, -1.68, follow), .56), 1 - follow, 1 - follow);
+          rio.look(.75, -.10);
+          // Let the hand release before the globe moves into its hero position.
+          const focus = FF.ease.inOut(FF.clamp((time * 8.2 - .7) / 1.1, 0, 1));
+          globe.scale.setScalar(FF.lerp(frame.globeScale,frame.focusScale,focus));
+          at(FF.lerp(globeX, frame.focusX, focus), FF.lerp(globeY, frame.focusY, focus));
+          globe.rotation.z = reduce ? 0 : -.025 * Math.exp(-time * 32) * Math.cos(time * 90);
+          const tick = Math.floor(k * tickCount);
+          if (!reduce && tick > lastTick) {
+            FF.audio.sfx('globeTick', { speed: 1 - time });
+            this.spinTicks.push({ progress: time, angle: earth.rotation.y });
+            lastTick = tick;
+          }
+          spinTitle.setAttribute('opacity', 1 - FF.clamp((time - .84) / .16, 0, 1));
+        }, k => 1 - (1 - k) * (1 - k));
+        this.spinProgress = 1;
+        spinTitle.remove();
+        FF.audio.duck(false);
+        FF.audio.sfx('globeStop');
+        rio.play('happy');
+        FF.audio.sfx('sparkle');
+        // The stop point is at the centre of the visible hemisphere.
+        const marker = F3.S(globe, 0.092, F3.ownMat(new T.MeshBasicMaterial({ color: '#fff0a6' })), 0, 0, 1.76);
+        const ring = new T.Mesh(new T.RingGeometry(0.13, 0.15, 32),
+          F3.ownMat(new T.MeshBasicMaterial({ color: '#ffdf73', transparent: true, side: T.DoubleSide })));
+        ring.position.z = 1.79;
+        globe.add(ring);
+        const up = this.tick((dt, t) => {
+          ring.scale.setScalar(1 + 0.19 * Math.sin(t * 5));
+          ring.material.opacity = 0.73 + 0.19 * Math.cos(t * 5);
+        });
+        const caption = H.text(this.layer.top, destination.name, frame.focusX, frame.captionY, frame.portrait ? 29 : 36, { fill: '#fff1ca', stroke: '#000000' });
+        await this.wait(1150);
+        up();
+        marker.visible = false;
+        ring.visible = false;
+        const cover = FF.el('rect', { x: -3000, y: 0, width: 7280, height: 720, fill: '#174e6c', opacity: 0 }, this.layer.top);
+        FF.audio.sfx('whoosh');
+        await motion(0.58, (k, time) => {
+          if (time > 0.15) guide.hide();
+          caption.setAttribute('opacity', 1 - k);
+          globe.scale.setScalar(frame.focusScale + k * 2.2);
+          at(FF.lerp(frame.focusX, 640, k), FF.lerp(frame.focusY, 360, k));
+          cover.setAttribute('opacity', Math.max(0, (k - 0.3) / 0.7));
+        }, FF.ease.inOut);
+        if (this.alive) this.args.done();
       })();
-      if (final) {
-        // the way home / play again: bottom-right, clear of Pip, his words and the friends
-        const home = H.button(this.layer.top, 1150, 655, 190, 90, { color: '#3d9bff', icon: 'home' });
-        FF.onTap(home, () => { FF.audio.sfx('tap'); FF.app.home(); }, this);
-        const again = H.round(this.layer.top, 1212, 535, 42, { color: '#ffb21f', icon: 'again' });
-        FF.onTap(again, () => { FF.audio.sfx('tap'); FF.app.again(); }, this);
-      } else {
-        const next = H.round(this.layer.top, 1214, 650, 42, { color: '#3fcf5a', icon: 'skip' });
-        FF.onTap(next, () => this.end(), this);
-      }
     }
-    banner(text) {
-      const g = FF.el('g', { class: 'no-hit' }, this.layer.top);
-      const inner = FF.el('g', {}, g);
-      H.title(inner, text, 0, 0, 100, { seed: 7 });
-      g.setAttribute('transform', 'translate(330 150)');
-      this.tween(0.5, k => inner.setAttribute('transform', `scale(${(0.2 + 0.8 * k).toFixed(3)})`), FF.ease.backBig);
-    }
-    end() {
-      if (this.ended) return;
-      this.ended = true;
-      FF.pip.char.flying = false;
-      this.args.done && this.args.done();
+
+    askToPlay() {
+      if (!this.invitationFinished) throw Error('The spoken invitation must finish before the play button');
+      this.waitingForYes = true;
+      const group = this.startGroup = FF.el('g', { class: 'opening-yes', opacity: 0 }, this.layer.top);
+      const frame = this.presentation;
+      FF.place(group, frame.buttonX, frame.buttonY, frame.buttonScale);
+      const button = FF.entrance.startButton(group);
+      this.tween(.7, k => { group.setAttribute('opacity', k); FF.place(group, frame.buttonX, frame.buttonY+20-k*20, frame.buttonScale); }, FF.ease.out);
+      return new Promise(resolve => {
+        let accepted = false;
+        this.onCleanup(() => { this.waitingForYes = false; resolve(false); });
+        const accept = async () => {
+          if (accepted || !this.alive) return;
+          accepted = true; this.waitingForYes = false;
+          button.setAttribute('aria-disabled', 'true'); button.removeAttribute('tabindex');
+          FF.audio.init();
+          FF.audio.sfx('yes'); FF.pip.char.play('happy');
+          await this.tween(.38, k => {
+            group.setAttribute('opacity', 1 - k);
+            group.setAttribute('transform', `translate(${frame.buttonX} ${frame.buttonY}) scale(${frame.buttonScale*(1+k*.12)})`);
+          }, FF.ease.out);
+          group.remove();
+          resolve(true);
+        };
+        this.listen(button, 'pointerup', event => {
+          if (event.button !== 0) return;
+          event.stopPropagation(); accept();
+        });
+        this.listen(button, 'keydown', event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault(); accept();
+        });
+      });
     }
   };
 
-  /* ================= before each game: who this step is for ================= */
+  const progress = S.progress = {
+    show(countries) {
+      this.hide();
+      const g = this.g = FF.el('g', { class: 'no-hit', 'aria-label': 'Flag activity progress' }, FF.layers.ui);
+      const width = 492, left = (1280 - width) / 2;
+      H.panel(g, left, 12, width, 68, { role:'prompt' });
+      this.slots = countries.map((country, i) => {
+        const x = left + 9 + i * 158;
+        const highlight = FF.el('rect', { x, y: 20, width: 158, height: 51, rx: 15, fill: '#ffe09a', opacity: 0 }, g);
+        FF.el('text', { x: x + 79, y: 43, 'text-anchor': 'middle', 'font-size': 22, class: 'title-font', fill: '#542f26' }, g).textContent = country.name;
+        const dots = Array.from({ length: 4 }, (_, j) =>
+          FF.el('circle', { cx: x + 51 + j * 19, cy: 60, r: 5.5, fill: '#efd9ba', stroke: '#a8754e', 'stroke-width': 1.5 }, g));
+        return { id: country.id, highlight, dots };
+      });
+    },
+    update(id, completed) {
+      this.slots?.forEach(slot => {
+        slot.highlight.setAttribute('opacity', slot.id === id ? 1 : 0);
+        if (slot.id !== id || completed === undefined) return;
+        slot.dots.forEach((dot, i) => {
+          dot.setAttribute('fill', i < completed ? '#52965c' : '#efd9ba');
+          dot.setAttribute('stroke', i < completed ? '#367342' : '#a8754e');
+        });
+      });
+    },
+    hide() { this.g?.remove(); this.g = null; this.slots = null; }
+  };
+
   S.StepIntro = class extends FF.Scene3D {
     start() {
-      const m = this.args.member, game = this.args.game;
-      FF.ui.showTop(true);
-      FF.friends.strip.show();
-      FF.friends.strip.focus(m.i);
-      this.setWorld(FF.frontWorld({}));
-      this.input({});
-      const L = FF.el('g', {}, this.layer.top);
-      const sp = new FF.friends.Sprite(L, m, { h: 370, x: 380, y: 690, mood: Math.max(1, m.games), flag: m.revealed ? m.flag : null });
-      sp.s = 0.01;
-      this.tick(dt => sp.update(dt));
-      this.tween(0.45, k => { sp.s = Math.max(0.01, k); }, FF.ease.backBig);
-      this.after(300, () => { sp.hop(); FF.audio.sfx('pop'); });
-      // the step's name on a bubbly sign
-      const g = FF.el('g', { class: 'no-hit' }, this.layer.top);
-      const inner = FF.el('g', {}, g);
-      H.title(inner, GAME_NAMES[game] || '', 0, 0, 80, { seed: 3 });
-      g.setAttribute('transform', 'translate(640 200)');
-      this.tween(0.5, k => inner.setAttribute('transform', `scale(${(0.2 + 0.8 * k).toFixed(3)})`), FF.ease.backBig);
-      FF.pip.show(1150, 650, 1.1);
-      FF.pip.spot = { x: 700, y: 300, w: 440, tail: 'right' };   // clear of the friend, its flag and the title
-      const t0 = performance.now();
-      (async () => {
-        await FF.say(GAME_LINES[game], FF.friends.ctx(m), { hold: 200 });
-        const left = 2400 - (performance.now() - t0);
-        if (left > 0) await this.wait(left);
-        if (this.alive) this.args.done && this.args.done();
-      })();
+      const { country, game } = this.args;
+      progress.update(country.id);
+      this.setWorld(FF.frontWorld({ focus: true }));
+      FF.pip.hide();
+      const tracker = progress.g;
+      tracker?.setAttribute('visibility','hidden');
+      this.onCleanup(() => tracker?.setAttribute('visibility','visible'));
+      const title = FF.el('g', { 'aria-label': country.name, class: 'country-round-title' }, this.layer.top);
+      const colors = [...new Set(FF.flags.data(country.flag).parts.map(part => part.hex))];
+      const primary = colors.find(color => !/^#(ffffff|000000)$/i.test(color)) || '#2f9cf0';
+      const size = country.name.length > 11 ? 91 : country.name.length > 8 ? 105 : 132;
+      H.title(title, country.name, 640, 345, size, { fill: primary, seed: 12, spacing: 2 });
+      H.text(title, GAME_NAMES[game], 640, 429, 36, { fill: '#fff9df', stroke: '#385b72' });
+      FF.el('path', { d: 'M440 475 H600 M680 475 H840', stroke: '#fff5cc', 'stroke-width': 3,
+        'stroke-linecap': 'round', opacity: .9 }, title);
+      FF.el('path', { d: 'M640 462 L650 475 L640 488 L630 475 Z', fill: '#ffe16a', stroke: '#fff8de', 'stroke-width': 2 }, title);
+      const reduce = reducedMotion();
+      this.tween(reduce ? .15 : .65, k => {
+        title.setAttribute('opacity', k);
+        title.setAttribute('transform', `translate(640 360) scale(${reduce ? 1 : .9+.1*k}) translate(-640 -360)`);
+      }, FF.ease.out);
+      Promise.all([this.wait(2100), FF.say(GAME_LINES[game], { country: country.name }, { noBubble: true })])
+        .then(() => { if (this.alive) this.args.done(); });
     }
   };
 
-  /* ================= after a friend's 4th game: choose the right flag ================= */
+  /* ================= choose the right flag ================= */
   S.Reveal = class extends FF.Scene3D {
     start() {
-      const m = this.m = this.args.member;
+      const country = this.country = this.args.country;
       FF.ui.showTop(true);
-      FF.friends.strip.show();
-      FF.friends.strip.focus(m.i);
       FF.audio.music('calm');
-      const w = this.setWorld(FF.frontWorld({}));
-      FF.pip.show(1205, 212, 0.85);
-      FF.pip.spot = { x: 560, y: 86, w: 540, tail: 'right' };
-      const L = FF.el('g', {}, this.layer.top);
-      this.sp = new FF.friends.Sprite(L, m, { h: 380, x: 245, y: 700, mood: 4, flag: null });
-      this.tick(dt => this.sp.update(dt));
-      this.questionCard(m);
+      const w = this.setWorld(FF.frontWorld({ focus: true }));
+      FF.pip.show(110, 696, 1.25);
+      FF.pip.spot = { x: 196, y: 493, w: 370, tail: 'left' };
+      this.questionCard(country);
       // the empty wooden box in the middle (like before): the right flag goes in here
-      const boxC = this.boxC = w.atZ(745, 425, 0.3);
-      const fd = FF.flags.data(m.flag);
+      const boxC = this.boxC = w.atZ(650, 390, 0.3);
+      const fd = FF.flags.data(country.flag);
       const BH = 2.0, BW = Math.min(BH * fd.w / fd.h, 3.2);
       const bh = BW * fd.h / fd.w;
       this.boxW = BW; this.boxH = bh;
       const box = this.box = F3.group(w.scene, boxC.x, boxC.y, boxC.z);
-      const wood = F3.toy('#a8652e', { rough: 0.4 });
-      const t = 0.2;
-      [[BW + 2 * t, t, 0, bh / 2 + t / 2], [BW + 2 * t, t, 0, -bh / 2 - t / 2], [t, bh, -BW / 2 - t / 2, 0], [t, bh, BW / 2 + t / 2, 0]]
-        .forEach(q => F3.B(box, q[0], q[1], 0.3, wood, q[2], q[3], 0));
+      const t = 0.2, frameW=BW+2*t, frameH=bh+2*t;
+      const frameMat=F3.ownMat(new T.MeshBasicMaterial({map:FF.pngArt.texture(FF.pngArt.roles.primary,1024,Math.round(1024*frameH/frameW),true,1024*t/frameW),transparent:true,alphaTest:.05,toneMapped:false}));
+      F3.mesh(new T.PlaneGeometry(frameW,frameH),frameMat,0,0,.02,1,1,1,box);
       F3.B(box, BW, bh, 0.06, F3.toy('#fff8e8', { rough: 0.8 }), 0, 0, -0.12).receiveShadow = true;
       // the glowing "?" flag waits in the empty box
       const qh = bh * 0.86, qw = Math.min(BW * 0.92, qh * F3.mapkit.MYSTERY_ASPECT);
@@ -174,9 +350,9 @@
       qm.position.set(0, 0, 0.1); box.add(qm);
       this.qm = qm;
       w.onUpdate((dt, tt) => { if (qm.visible) qm.scale.setScalar(1 + Math.sin(tt * 2.2) * 0.04); });
-      // on the right: the flags of this game (one per friend), in a random order
-      const choices = FF.shuffle(FF.friends.team.map(t => t.flag));
-      const rows = choices.length === 2 ? [290, 510] : [215, 395, 575];
+      // The three flags from this trip, in a random order.
+      const choices = FF.shuffle(this.args.countries.map(choice => choice.flag));
+      const rows = [215, 395, 575];
       this.cards = choices.map((id, i) => {
         const home = w.atZ(1045, rows[i], 0.8);
         const g = new T.Group();
@@ -184,7 +360,7 @@
         f.group.position.set(-f.W / 2, f.H / 2, 0);
         g.position.copy(home);
         w.scene.add(g);
-        const C = { id, g, f, home, right: id === m.flag };
+        const C = { id, g, f, home, right: id === country.flag };
         g.traverse(o => { if (o.isMesh) o.userData.card = C; });
         return C;
       });
@@ -209,26 +385,25 @@
           const qq = w.atZ(p.x, p.y, 1.2);
           D.C.g.position.set(qq.x + D.off.x, qq.y + D.off.y, 1.2);
         },
-        up: () => {
+        up: (p, e) => {
           if (!D) return;
           const { C, moved } = D; D = null;
+          if (e.type === 'pointercancel') { this.bounce(C); return; }
           if (!moved) { if (C.right) this.correct(C); else this.bounce(C); return; }   // a tap
           const a = w.toStage(C.g.position), b = w.toStage(this.boxC);
           if (C.right && Math.hypot(a.x - b.x, a.y - b.y) < 170) this.correct(C);
           else this.bounce(C);
         }
       });
-      FF.say('revealAsk', FF.friends.ctx(m), { hold: 800 });   // "Which one is X's flag? Put it in the box for Y!"
+      FF.say('revealAsk', FF.ctxFor(country), { hold: 800 });
     }
-    questionCard(m) {
-      const c = FF.geo.countries[m.country.id];
-      const W = 380, Hh = 150, x = 150, y = 112;
-      const card = H.panel(this.layer.top, x, y, W, Hh, { stroke: '#5a3214', sw: 5, r: 24 });
-      H.text(card, m.name + "'s flag", 232, 62, 36, { fill: '#ffffff', stroke: '#5a3214' });
-      H.text(card, m.country.name, 232, 112, 34, { fill: '#ffcc2e', stroke: '#5a3214' });
-      const s = Math.min(110 / c.bbox.w, 110 / c.bbox.h);
-      const g = FF.el('g', { transform: `translate(${(75 - c.cx * s).toFixed(1)} ${(75 - c.cy * s).toFixed(1)}) scale(${s.toFixed(4)})` }, card);
-      FF.el('path', { d: c.d, fill: F3.mapkit.COL[m.country.id] || '#ffb21f', stroke: '#5a3214', 'stroke-width': (4 / s).toFixed(2), 'stroke-linejoin': 'round' }, g);
+    questionCard(country) {
+      const c = FF.geo.countries[country.id];
+      const card = H.panel(this.layer.top, 82, 159, 330, 245, { stroke: '#5a3214', sw: 5, r: 24 });
+      H.text(card, country.name, 165, 48, 34, { fill: '#ffdb6b', stroke: '#5a3214' });
+      const scale = Math.min(170 / c.bbox.w, 151 / c.bbox.h);
+      const shape = FF.el('g', { transform: `translate(${165 - c.cx * scale} ${143 - c.cy * scale}) scale(${scale})` }, card);
+      FF.el('path', { d: c.d, fill: F3.mapkit.COL[country.id] || '#ffb21f', stroke: '#5a3214', 'stroke-width': 3 / scale, 'stroke-linejoin': 'round' }, shape);
     }
     /* not this one (or not in the box): it just bounces gently back home — no red, no words */
     bounce(C) {
@@ -243,44 +418,28 @@
       }, FF.ease.out).then(() => { C.g.position.copy(home); C.g.rotation.z = 0; C.moving = false; });
     }
     async correct(C) {
+      if (this.done) return;
       this.done = true;
-      const w = this.w, m = this.m, sp = this.sp;
       C.moving = true;
-      // 1) the right flag drops into the box
       this.qm.visible = false;
-      const inBox = this.boxC.clone().setZ(this.boxC.z + 0.05);
-      const sc = Math.min(this.boxW / C.f.W, this.boxH / C.f.H);
-      let p0 = C.g.position.clone(), s0 = C.g.scale.x;
-      await this.tween(0.35, k => { C.g.position.lerpVectors(p0, inBox, k); C.g.scale.setScalar(FF.lerp(s0, sc, k)); }, FF.ease.out);
-      if (!this.alive) return;
-      FF.audio.sfx('clunk'); FF.audio.sfx('drumroll', 0.6);
-      this.cards.filter(c => c !== C).forEach(c => this.tween(0.4, k => c.g.scale.setScalar(Math.max(0.001, 1 - k))));
-      await this.wait(900);
-      if (!this.alive) return;
-      // 2) the friend comes to the front, and the flag flies from the box onto the name flag
-      const x0 = sp.x, ss = sp.s;
-      this.tween(1.3, k => { sp.x = FF.lerp(x0, 330, k); sp.s = FF.lerp(ss, 1.1, k); }, FF.ease.inOut);   // slow and smooth
-      this.tween(0.6, k => this.box.scale.setScalar(Math.max(0.001, 1 - k)), FF.ease.in);
-      await this.wait(1300);
-      if (!this.alive) return;
-      const fs = sp.flagStage();
-      const target = w.atZ(fs.x, fs.y, 0.8);
-      p0 = C.g.position.clone(); s0 = C.g.scale.x;
-      await this.tween(0.9, k => { C.g.position.lerpVectors(p0, target, k); C.g.position.y += Math.sin(k * Math.PI) * 0.6; C.g.scale.setScalar(Math.max(0.001, s0 * (1 - k * 0.8))); }, FF.ease.inOut);
-      if (!this.alive) return;
-      w.scene.remove(C.g);
-      m.revealed = true;
-      sp.setFlag(m.flag);
-      sp.hop();
-      FF.audio.sfx('sparkle'); FF.audio.sfx('cheer');
-      F3.burst(w, target, ['#ffe14d', '#ff4d6d', '#3d9bff', '#3fcf5a', '#ffffff'], 30, 3.4);
-      F3.confetti(w, new T.Vector3(0, 5, 0.5), 14, 5, 140);
-      FF.friends.strip.refresh(m.i, true);
-      this.banner('HOORAY!', 600, 96);              // low on the right, under Pip's words
+      const inBox = this.boxC.clone().setZ(this.boxC.z + 0.13);
+      const scale = Math.min(this.boxW / C.f.W, this.boxH / C.f.H) * 0.94;
+      const from = C.g.position.clone();
+      const startScale = C.g.scale.x;
+      await this.tween(0.45, k => {
+        C.g.position.lerpVectors(from, inBox, k);
+        C.g.scale.setScalar(FF.lerp(startScale, scale, k));
+      }, FF.ease.out);
+      FF.audio.sfx('clunk');
+      FF.audio.sfx('cheer');
+      this.cards.filter(card => card !== C).forEach(card => {
+        this.tween(0.42, k => card.g.scale.setScalar(Math.max(0.001, 1 - k)));
+      });
+      F3.burst(this.w, inBox, ['#ffe14d', '#ff4d6d', '#3d9bff', '#3fcf5a'], 30, 3.4);
+      this.banner('WELL DONE!', 610, 68);
       FF.pip.cheer();
-      await FF.say('revealYes', FF.friends.ctx(m), { hold: 900 });
-      if (!this.alive) return;
-      this.after(600, () => { this.args.done && this.args.done(); });
+      await Promise.all([this.wait(1300), FF.say('revealYes', FF.ctxFor(this.country), { hold: 650 })]);
+      if (this.alive) this.args.done();
     }
     banner(text, y, size) {
       const g = FF.el('g', { class: 'no-hit' }, this.layer.top);
@@ -288,6 +447,38 @@
       H.title(inner, text, 0, 0, size || 100, { seed: 5 });
       g.setAttribute('transform', `translate(880 ${y})`);
       this.tween(0.5, k => inner.setAttribute('transform', `scale(${(0.2 + 0.8 * k).toFixed(3)})`), FF.ease.backBig);
+    }
+  };
+  S.Finish = class extends FF.Scene3D {
+    start() {
+      const world = this.setWorld(FF.frontWorld({ focus: true }));
+      FF.audio.music('festival');
+      H.title(this.layer.top, 'Three flags restored!', 640, 146, 72, { seed: 8 });
+      const countries = this.args.countries;
+      countries.forEach((country, i) => {
+        const x = 350 + i * 290;
+        const flag = F3.flags.add(world, null, country.flag, 1.34, { poleLen: 2.68, amp: 0.09, maxW: 2.13 });
+        flag.group.position.copy(world.atZ(x - 94, 524, 0.3));
+        H.text(this.layer.top, country.name, x, 560, 28, { stroke: '#573620' });
+      });
+      FF.pip.show(160, 646, 1.2);
+      FF.pip.cheer();
+      FF.say('storyEnd', {}, { noBubble: true });
+      F3.confetti(world, new T.Vector3(0, 5, 0), 14, 4, 120);
+      this.button(515, 'Home', 'home', () => FF.app.home());
+      this.button(774, 'Play again', 'again', () => FF.app.again());
+    }
+    button(x, label, icon, action) {
+      const button = H.button(this.layer.top, x, 642, 220, 66, { color: '#30a473', label, icon, size: 29 });
+      button.setAttribute('role', 'button');
+      button.setAttribute('tabindex', '0');
+      button.setAttribute('aria-label', label);
+      FF.onTap(button, action, this);
+      this.listen(button, 'keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        action();
+      });
     }
   };
 })(window.FF);

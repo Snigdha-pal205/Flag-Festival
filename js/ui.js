@@ -51,6 +51,16 @@
   /* round button: brown outline, white rim, candy body, shine */
   H.round = function (parent, x, y, r, o) {
     o = o || {};
+    const png = { home:'home', speaker:'sound', music:'music', musicOff:'music', again:'replay' }[o.icon];
+    if (png) {
+      const button = FF.pngArt.button(parent,png,x,y,(r+7)*2,
+        {home:'Home',speaker:'Hear instructions',music:'Music on',musicOff:'Music off',again:'Play again'}[o.icon]);
+      if(o.icon==='musicOff'){
+        button.querySelector('.png-button-face').style.filter='grayscale(1)';
+        FF.el('path',{d:`M${-r*.6} ${-r*.6}L${r*.6} ${r*.6}`,stroke:'#da564c','stroke-width':4,'stroke-linecap':'round','pointer-events':'none'},button);
+      }
+      return button;
+    }
     const c = o.color || '#f2b83b';
     const g = FF.el('g', { transform: `translate(${x} ${y})` }, parent);
     const b = FF.el('g', { class: 'btn' + (o.bob ? ' btn-bob' : '') }, g);
@@ -68,6 +78,7 @@
   /* chunky pill button */
   H.button = function (parent, x, y, w, h, o) {
     o = o || {};
+    if (o.icon==='home'||o.icon==='again') return FF.pngArt.button(parent,o.icon==='home'?'home':'replay',x,y,h+12,o.icon==='home'?'Home':'Play again');
     const c = o.color || '#5cc531';
     const g = FF.el('g', { transform: `translate(${x} ${y}) rotate(${o.rot || 0})` }, parent);
     const b = FF.el('g', { class: 'btn' + (o.bob ? ' btn-bob' : '') }, g);
@@ -157,11 +168,11 @@
   };
   /* white rounded panel */
   H.panel = function (parent, x, y, w, h, o) {
-    o = o || {};
-    const g = FF.el('g', { transform: `translate(${x} ${y})` }, parent);
-    g.innerHTML = `<path d="${rr(0, 8, w, h, o.r || 26)}" fill="rgba(20,10,40,.25)"/>
-      <path d="${rr(0, 0, w, h, o.r || 26)}" fill="${o.color || '#ffffff'}" stroke="${o.stroke || '#5a3214'}" stroke-width="${o.sw || 6}"/>`;
-    return g;
+    const role=o?.role||'reference';
+    const panel=FF.el('g',{transform:`translate(${x} ${y})`},parent);
+    FF.pngArt.panel(panel,0,0,w,h,FF.pngArt.roles[role]);
+    FF.el('rect',{width:w,height:h,rx:Math.min(28,h/4),fill:'transparent'},panel);
+    return panel;
   };
   /* speech bubble */
   H.bubble = function (parent, text, o) {
@@ -175,15 +186,7 @@
     const lh = lines.length * size * 1.2 + 34;
     const g = FF.el('g', { class: 'bubble no-hit' }, parent);
     const inner = FF.el('g', { class: 'bubble-pop' }, g);
-    const tail = o.tail || 'left';
-    const tailD = tail === 'left' ? `M26 ${lh - 6} L4 ${lh + 30} L60 ${lh - 6} Z` : tail === 'right' ? `M${lw - 60} ${lh - 6} L${lw - 4} ${lh + 30} L${lw - 26} ${lh - 6} Z` : '';
-    inner.innerHTML = `
-      <path d="${rr(0, 7, lw, lh, 28)}" fill="rgba(20,10,40,.22)"/>
-      ${tailD ? `<path d="${tailD}" fill="#ffffff" stroke="${DARK}" stroke-width="4" stroke-linejoin="round"/>` : ''}
-      <path d="${rr(0, 0, lw, lh, 28)}" fill="#ffffff" stroke="${DARK}" stroke-width="4"/>
-      ${tailD ? `<path d="${tail === 'left' ? `M28 ${lh - 2} L58 ${lh - 2}` : `M${lw - 58} ${lh - 2} L${lw - 28} ${lh - 2}`}" stroke="#ffffff" stroke-width="7"/>` : ''}
-      <path d="${rr(10, 6, lw - 20, 12, 6)}" fill="#e8f6ff"/>
-    `;
+    FF.pngArt.panel(inner,0,0,lw,lh,FF.pngArt.roles.prompt);
     lines.forEach((l, i) => {
       const t = FF.el('text', { x: lw / 2, y: 18 + size * 0.95 + i * size * 1.2, 'text-anchor': 'middle', 'font-size': size, class: 'body-font', fill: DARK, 'font-weight': 600 }, inner);
       t.textContent = l;
@@ -208,35 +211,33 @@
   FF.art.hand = p => H.hand(p);
   FF.art.sticker = (p, x, y, r, o) => H.round(p, x, y, r, o);
 
-  /* ================= Pip (3D, in front of every scene) ================= */
+  /* ================= Illustrated explorer ================= */
   const pip = FF.pip = {
     char: null, bubble: null, last: null, visible: false, x: 90, y: 690, s: 1, _hideT: null, token: 0,
     init() {
-      const F3 = FF.three;
-      this.char = F3.chars.make('pip');
-      this.char.root.visible = false;
-      F3.hud.add(this.char.root);
-      F3.hudUpdaters.add(dt => this.char.update(dt));
+      this.char = new FF.Explorer(FF.layers.pip);
+      FF.three.hudUpdaters.add(dt => { if (this.visible) this.char.update(dt); });
       this.bubbleLayer = FF.el('g', { class: 'no-hit' }, FF.layers.pip);
-      // poke Pip
+      // Give the guide a wave outside the scripted opening.
       FF.svg.addEventListener('pointerdown', e => {
-        if (!this.visible) return;
+        if (!this.visible || this.char.directed) return;
         const p = FF.toLocal(e);
         if (Math.hypot(p.x - this.x, p.y - (this.y - 60 * this.s)) < 65 * this.s) this.char.poke();
       });
     },
     place() {
-      const r = this.char.root;
-      r.position.set(this.x, -this.y, 400);
-      r.scale.setScalar(118 * this.s);
+      this.char.place(this.x, this.y, 118 * this.s);
     },
     show(x, y, s) {
       this.x = x; this.y = y; this.s = (s || 1.1) * 0.95;
-      this.char.root.visible = true; this.visible = true;
+      // Sparky belongs to the opening act, not the activity play area.
+      if (!(FF.current instanceof FF.story.Opening)) { this.hide(); return; }
+      this.visible = true;
+      this.char.setVisible(true);
       this.char.flying = false;
       this.place();
     },
-    hide() { this.char.root.visible = false; this.visible = false; this.clearBubble(); },
+    hide() { this.char.setVisible(false); this.visible = false; this.clearBubble(); },
     clearBubble() { if (this.bubble) { this.bubble.remove(); this.bubble = null; } clearTimeout(this._hideT); },
     flyTo(x, y, dur, s) {
       dur = dur || 0.8;
@@ -252,16 +253,17 @@
     say(text, o) {
       o = o || {};
       if (!this.visible && !o.noBubble) this.show(this.x, this.y, this.s / 0.95);
-      this.last = { text, o };
-      const my = ++this.token;
+      if (!o.displayOnly) this.last = { text, o };
+      const my = o.displayOnly ? this.token : ++this.token;
       this.clearBubble();
       if (!o.noBubble) {
+        const shown = FF.pngArt.shortPrompt[o.key] || text;
         const size = o.size || 28;
         // Each screen can give Pip a "free spot" for the bubble ({x, y | bottom, w, tail}),
         // chosen so the words never cover the friend, the flag, the map, pieces or paint.
         const sp = this.spot;
         const maxChars = sp ? Math.max(12, Math.floor((sp.w - 52) / (size * 0.56))) : (o.maxChars || 24);
-        const b = H.bubble(this.bubbleLayer, text, { size, maxChars, tail: sp ? (sp.tail || 'left') : (this.x < 640 ? 'left' : 'right') });
+        const b = H.bubble(this.bubbleLayer, shown, { size, maxChars, tail: this.visible ? (sp ? (sp.tail || 'left') : (this.x < 640 ? 'left' : 'right')) : 'none' });
         let bx, by;
         if (sp) {
           bx = sp.tail === 'right' ? sp.x + sp.w - b._w : sp.x;
@@ -270,12 +272,22 @@
           bx = this.x < 640 ? this.x + 20 * this.s : this.x - 20 * this.s - b._w;
           by = this.y - 128 * this.s - b._h - 10;
         }
+        if (sp?.center) bx = 640 - b._w/2;
         bx = FF.clamp(bx, 12 - FF.OX, FF.W + FF.OX - b._w - 12); by = FF.clamp(by, 84, FF.H - b._h - 34);
         b.setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
         this.bubble = b;
       }
-      this.char.talking = true;
-      const p = o.noVoice ? Promise.resolve() : FF.audio.say(text, { who: o.who || 'pip', key: o.key });
+      if (o.displayOnly) return Promise.resolve();
+      this.char.talking = false;
+      this.char.speechClock = null;
+      let p;
+      if (o.noVoice) {
+        if (this.visible) this.char.speak(text);
+        p = new Promise(resolve => setTimeout(resolve, o.visualDuration || 0));
+      } else {
+        p = FF.audio.say(text, { who: o.who || 'pip', key: o.key, acting: o.acting,
+          onPlayback: clock => { if (my === this.token && this.visible) this.char.speak(text, clock); } });
+      }
       p.then(() => {
         if (my !== this.token) return;
         this.char.talking = false;

@@ -97,11 +97,11 @@
   class Catch extends FF.games.GameBase {
     start() {
       FF.audio.music('festival');
-      const w = this.setWorld(FF.frontWorld({ ground: { stageX: 6, stageZ: -18, pathZ: -2 } }));
+      const w = this.setWorld(FF.frontWorld({ focus: true }));
       this.firstTime = this.level === 'easy';            // lookalikes only after this flag was played before
       this.speed = SPEED_START;
       this.maxOn = this.firstTime ? 2 : 3;                // never more than 3 on screen
-      this.look = this.firstTime ? null : (FF.C.flags[this.country.lookalike] ? this.country.lookalike : null);
+      this.look = this.firstTime || this.args.countries ? null : (FF.C.flags[this.country.lookalike] ? this.country.lookalike : null);
       this.pool = this.wrongPool();
       this.got = 0; this.total = 0; this.rightCount = 0; this.wrongInRow = 0;
       this.mistakes = 0; this.combo = 0; this.superShown = 0;
@@ -115,13 +115,11 @@
       // the woven basket
       this.bx = 0; this.tx = 0;
       const bk = this.basket = F3.group(w.scene, 0, -2.75, Z);
-      const body = new T.Mesh(new T.CylinderGeometry(1.0, 0.78, 0.85, 32, 1, true), F3.ownMat(new T.MeshPhysicalMaterial({ map: weaveTex(), roughness: 0.5, clearcoat: 0.3, side: T.DoubleSide })));
-      body.castShadow = true; bk.add(body);
-      F3.Cy(bk, 0.78, 0.04, F3.toy('#b9763a', { rough: 0.5 }), 0, -0.42, 0);
-      const rim = new T.Mesh(F3.geo.torus(1.0, 0.09), F3.toy('#c98338', { rough: 0.3 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.43; rim.castShadow = true; bk.add(rim);
-      const handle = new T.Mesh(F3.geo.torus(0.95, 0.07, Math.PI), F3.toy('#c98338', { rough: 0.3 })); handle.position.y = 0.43; handle.rotation.y = 0.25; handle.castShadow = true; bk.add(handle);
+      const basketMat=F3.ownMat(new T.MeshBasicMaterial({map:FF.pngArt.texture('basket',1024,512),transparent:true,alphaTest:.08,side:T.DoubleSide,toneMapped:false}));
+      const basketArt=F3.mesh(new T.PlaneGeometry(2.5,1.25),basketMat,0,-.1,.55,1,1,1,bk);
+      basketArt.quaternion.copy(w.camera.quaternion); basketArt.userData.pngAsset='basket';
       // a glow ring for "SUPER CATCH!"
-      this.glowMat = F3.ownMat(new T.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0 }));
+      this.glowMat = F3.ownMat(new T.MeshBasicMaterial({ color: '#ffe14d', transparent: true, opacity: 0, depthWrite: false }));
       const glow = new T.Mesh(F3.geo.torus(1.12, 0.16), this.glowMat); glow.rotation.x = Math.PI / 2; glow.position.y = 0.45; bk.add(glow);
       this.inBasket = F3.group(bk, 0, 0.2, 0);
       this.basketFlags = [];                             // the right flags sitting in the basket
@@ -168,6 +166,7 @@
 
     /* wrong flags: on the first play, clearly different flags (no lookalikes at all) */
     wrongPool() {
+      if (this.args.countries) return this.args.countries.map(country => country.flag).filter(id => id !== this.flagId);
       const lookalikes = FF.C.countries.map(c => c.lookalike).concat(Object.keys(FF.C.flags).filter(k => FF.C.flags[k].lookalikeOnly));
       const mine = FF.flags.colours(this.flagId);
       const overlap = id => FF.flags.colours(id).filter(c => mine.includes(c)).length;
@@ -448,13 +447,13 @@
       [0, 1, 2].forEach(i => {
         const sg = FF.el('g', { transform: `translate(${640 + (i - 1) * 150} ${(i === 1 ? 250 : 270)})` }, L);
         const inner = FF.el('g', { transform: 'scale(0)' }, sg);
-        inner.innerHTML = star(i === 1 ? 72 : 60, i < n);
+        const radius=i===1?72:60;FF.pngArt.image(inner,'star',-radius,-radius,radius*2,radius*2);if(i>=n)inner.style.filter='grayscale(1)';
         this.after(200 + i * 330, () => {
           if (i < n) FF.audio.sfx('pop');
           this.tween(0.45, k => inner.setAttribute('transform', `scale(${k.toFixed(3)}) rotate(${((1 - k) * -40).toFixed(1)})`), FF.ease.backBig);
         });
       });
-      FF.hud.text(L, n === 3 ? 'Super catching!' : n === 2 ? 'Great catching!' : 'Well done!', 640, 420, 64, { fill: '#ffffff', stroke: '#5a3214' });
+      FF.hud.text(L, '✓', 640, 420, 64, { fill: '#ffffff', stroke: '#5a3214' });
       return L;
     }
   }

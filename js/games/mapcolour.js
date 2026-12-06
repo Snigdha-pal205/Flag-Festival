@@ -1,13 +1,12 @@
-/* Game 1 — Map + Colour (3D)
-   A: put the country piece back on the toy map · B: GOOD JOB! the flag waves big, Grumble
-   rains on it · C: paint the grey flag with only the colours it needs.
-   Game — Paint the Flag reuses part C on its own.                                       */
+/* Flag Festival — painting and the map-to-paint activity. */
 (function (FF) {
   'use strict';
   const T = THREE;
   const F3 = FF.three;
   const FL = () => F3.flags;
-  const BLANK = '#dcd8e6';
+  // Unpainted cloth must be visibly different from the actual white paint.
+  const BLANK = '#8998af';
+  const UNPAINTED_INK = '#60718c';
 
   function gingham() {
     return F3.canvasTex(256, 256, (ctx, w, h) => {
@@ -26,21 +25,19 @@
 
     /* ================= Part A: the map puzzle ================= */
     partA() {
-      const w = this.setWorld(new F3.World({ cam: [0.6, 10.6, 6.9], look: [0.6, 0, 0.75], fov: 42, sun: [3, 14, 7], shadowExt: 10, bg: 'ocean.jpg', shadowGround: -0.21 }));
+      const w = this.setWorld(new F3.World({ cam: [0.6, 10.6, 6.9], look: [0.6, 0, 0.75], fov: 42, sun: [3, 14, 7], shadowExt: 10, bg: 'river-meadow.png', shadowGround: -0.21 }));
       const tex = F3.woodTex('#c98a4e', 'rgba(110,60,20,.25)'); tex.repeat.set(3, 4); tex.rotation = Math.PI / 2;
       tex.dispose();
       const id = this.country.id, c = FF.geo.countries[id];
       const k = 0.0105;
       this.k = k;
-      const board = this.board = F3.mapkit.board(w, { x: -1.75, z: 0.55, k, missing: id, labels: this.level !== 'hard', glow: this.level === 'easy' });
+      const board = this.board = F3.mapkit.board(w, { x: -1.75, z: 0.55, k, missing: id, labels: false, glow: this.level === 'easy' });
       this.T = board.center(id);
 
       // right side: a pedestal with the piece, the name, the flag
       const ped = F3.group(w.scene, 4.95, 0, -0.05);
       F3.Cy(ped, 1.45, 0.22, F3.toy('#b06cff'), 0, 0.11, 0).receiveShadow = true;
       F3.Cy(ped, 1.5, 0.06, F3.toy('#ffffff'), 0, 0.24, 0);
-      const name = F3.label(this.country.name, { height: 0.62, size: 96, color: '#2a1f3d' });
-      name.position.set(4.95, 0.45, 1.95); w.scene.add(name);
       const fl = F3.flags.add(w, null, this.flagId, 0.62, { poleLen: 1.5 });
       fl.group.position.set(3.55, 0, -1.9);
       this.makeFriend(w, 6.55, 0, -1.25, 1.9);
@@ -117,11 +114,11 @@
       if (P.g.position.x < 3.0) FF.say('mapNearly', this.ctx);
     }
     tapPlace(p) {
-      const P = this.piece, w = this.w, c = FF.geo.countries[this.country.id];
+      const P = this.piece, w = this.w;
       const q = w.atY(p.x, p.y, 0);
       const px = (q.x - this.board.ox) / this.k, py = (q.z - this.board.oz) / this.k;
       this.hints.reset();
-      if (FF.inPoly(px, py, c.pts) || Math.hypot(q.x - this.T.x, q.z - this.T.z) < this.tol) {
+      if (FF.geo.contains(this.country.id, px, py) || Math.hypot(q.x - this.T.x, q.z - this.T.z) < this.tol) {
         P.sel = false; P.moving = true;
         const p0 = P.g.position.clone(), s0 = P.g.scale.x;
         const top = this.T.clone().setY(1.2);
@@ -142,82 +139,61 @@
         F3.burst(w, this.T.clone().setY(0.4), ['#ffd23f', '#ff4d6d', '#3d9bff', '#7cdb5a'], 22, 3.2);
         this.friend.play('happy');
         this.praise();
-        this.after(1300, () => this.partB());
+        this.after(1300, () => FF.ui.wipe(() => { if (this.alive) this.showPaintOpening(); }));
       });
     }
 
-    /* ================= Part B: GOOD JOB! ================= */
-    /* o.paint: the Colour step on its own (no map before it) — no wipe and no "GOOD JOB!",
-       just: the big flag rises → "Look closely — this is X's flag!" → Grumble washes it → paint */
-    async partB(o) {
-      o = o || {};
-      const setup = () => {
-        const w = this.setWorld(FF.frontWorld({ ground: { stageX: 6, stageZ: -18 } }));
-        this.input({});
-        const fd = this.fd;
-        const H = Math.min(3.3, 6.2 * fd.h / fd.w);
-        const W = H * fd.w / fd.h;
-        this.bigFlag = F3.flags.add(w, null, this.flagId, H, { poleLen: 1.75 + 3.4, poleR: 0.09, amp: 0.06 });
-        this.bigFlag.group.position.set(-W / 2 - 0.2, -3.4 - 7, 0);
-        this.bigW = W; this.bigH = H;
-        this.makeFriend(w, 4.7, -3.4, -0.4, 2.4);
-        this.friend.turn(-0.35);
-      };
-      if (o.paint) setup(); else await FF.ui.wipe(setup);
-      if (!this.alive) return;
-      const w = this.w, f = this.bigFlag;
+    async showPaintOpening() {
+      const w = this.setWorld(FF.frontWorld({ focus: true }));
+      this.input({});
+      const { w: width, h: height } = this.fd;
+      const flag = FL().add(w, null, this.flagId, Math.min(3.3, 6.2 * height / width), {
+        poleLen: 4.7, poleR: 0.09, amp: 0.06
+      });
+      const ground = -3.4;
+      flag.group.position.set(-flag.W / 2 - 0.2, ground - 7, 0);
       FF.audio.sfx('drumroll', 0.9);
-      await this.tween(0.7, kk => { f.group.position.y = -3.4 - 7 * (1 - kk); }, FF.ease.backBig);
-      if (!this.alive) return;
-      if (!o.paint) {
-        this.banner('GOOD JOB!', 150, 104);
-        FF.audio.sfx('cheer');
-        F3.confetti(w, new T.Vector3(0, 4.5, 0.5), 14, 2.5, 140);
-        this.friend.play('happy');
-      }
-      await this.wait(o.paint ? 400 : 1000);
-      if (!this.alive) return;
-      this.layer.top.innerHTML = '';
+      await this.tween(0.7, k => { flag.group.position.y = ground - 7 * (1 - k); }, FF.ease.backBig);
+      await this.wait(400);
       await FF.say('lookFlag', this.ctx, { hold: 600 });
       if (!this.alive) return;
       await this.wait(2200);
-      if (!this.alive) return;
-      // Grumble floats over and rains on it
-      const gr = F3.chars.add(w, 'grumble');
-      gr.setHeight(1.7).place(9, 0.75, 0.8).setBase('float');
-      await this.tween(1.1, kk => gr.place(FF.lerp(9, 0.2, kk), 0.75, 0.8), FF.ease.inOut);
-      if (!this.alive) return;
-      gr.setFace('giggle'); FF.audio.sfx('giggle'); FF.audio.sfx('rain');
-      F3.rain(w, -2.0, 2.4, 1.35, -3.4, 0.7, 1.8);
+
+      const cloud = F3.chars.add(w, 'grumble');
+      cloud.setHeight(1.7).place(9, 0.75, 0.8).setBase('float');
+      await this.tween(1.1, k => cloud.place(FF.lerp(9, 0.2, k), 0.75, 0.8), FF.ease.inOut);
+      cloud.setFace('giggle');
+      FF.audio.sfx('giggle');
+      FF.audio.sfx('rain');
+      F3.rain(w, flag.group.position.x, flag.group.position.x + flag.W, 1.35, ground, 0.7, 1.8);
       await this.wait(900);
-      f.setMode('grey');
+
+      flag.setMode('grey');
       FF.audio.sfx('thunderlet');
       F3.burst(w, new T.Vector3(0, 0.4, 0.5), ['#a9a4b4', '#c4bfcd'], 16, 2.5);
       await this.wait(700);
-      gr.setFace('sulk');
+      cloud.setFace('sulk');
       FF.pip.char.play('hop');
       FF.say('rainOh', this.ctx, { hold: 500 });
-      this.tween(1.0, kk => gr.place(FF.lerp(0.2, -10, kk), 0.75 + kk * 1.5, 0.8), FF.ease.in);
+      this.tween(1, k => cloud.place(FF.lerp(0.2, -10, k), 0.75 + k * 1.5, 0.8), FF.ease.in);
       await this.wait(1900);
-      if (!this.alive) return;
-      await this.tween(0.45, kk => { f.group.position.y = -3.4 - 7 * kk; }, FF.ease.in);
-      this.w.scene.remove(f.group);
-      this.partC();
+      await this.tween(0.45, k => { flag.group.position.y = ground - 7 * k; }, FF.ease.in);
+      if (this.alive) this.startPainting();
     }
 
-    /* ================= Part C: paint the flag ================= */
-    partC(fresh) {
-      if (fresh) this.setWorld(FF.frontWorld({ ground: { stageX: 6, stageZ: -18 } }));
-      const w = this.w;
-      if (this.friend) { w.scene.remove(this.friend.root); w.chars = (w.chars || []).filter(c => c !== this.friend); this.friend = null; }
-      const fd = this.fd, id = this.country.id;
-      FF.hud.title(this.layer.top, this.title || "Now let's colour the flag!", 640, 140, 48, { seed: 9 });   // clear of the friends strip above
-      FF.say(this.colourLine || 'colourNow', this.ctx, { hold: 600 });
+    /* ================= Paint the flag ================= */
+    startPainting() {
+      const w = this.setWorld(FF.frontWorld({ focus: true }));
+      this.friend = null;
+      this.paint = new Map();
+      const fd = this.fd;
+      FF.hud.title(this.layer.top, 'Paint', 640, 140, 48, { seed: 9 });
+      FF.say('paintIntro', this.ctx, { hold: 600 });
 
       // the paintable cloth
       const cv = FL().canvas(this.flagId, 1024);
       this.cv = cv;
-      this.paintBlank();
+      this.repaint();
       const tex = new T.CanvasTexture(cv.c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
       this.tex = tex;
       const H = Math.min(3.0, 5.6 * fd.h / fd.w), W = H * fd.w / fd.h;
@@ -237,18 +213,16 @@
       pots = FF.shuffle(pots);
       const z = 2.4, shelfY = w.atZ(640, 622, z).y;
       const left = w.atZ(330, 650, z), right = w.atZ(1000, 650, z);
-      const shelf = F3.B(w.scene, right.x - left.x + 1.6, 0.18, 1.2, F3.toy('#ff9f1c', { rough: 0.35 }), (left.x + right.x) / 2, shelfY - 0.09, z);
+      const shelf = F3.B(w.scene, right.x - left.x + 1.6, 0.18, 1.2, F3.toy('#b6a1d6', { rough: 0.26 }), (left.x + right.x) / 2, shelfY - 0.09, z);
       shelf.receiveShadow = true;
       this.pots = pots.map((pt, i) => {
         const x = pots.length === 1 ? (left.x + right.x) / 2 : FF.lerp(left.x, right.x, i / (pots.length - 1));
         const g = FF.paintPot(w, pt.hex);
         g.position.set(x, shelfY, z); g.scale.setScalar(0.62);
         w.scene.add(g);
-        const lab = F3.label(pt.colour, { height: 0.24, size: 64, color: '#2a1f3d' });
-        lab.position.set(x, shelfY - 0.28, z + 0.5); w.scene.add(lab);
         return Object.assign(pt, { g, x, lift: 0 });
       });
-      w.onUpdate((dt, t) => this.pots.forEach((p, i) => { const target = p === this.sel ? 1 : 0; p.lift += (target - p.lift) * Math.min(1, dt * 12); p.g.position.y = shelfY + p.lift * 0.35 + (p === this.sel ? Math.sin(t * 6) * 0.04 : 0); p.g.rotation.y = p === this.sel ? t * 1.5 : Math.sin(t + i) * 0.1; if (p.wig > 0) { p.wig -= dt; p.g.rotation.z = Math.sin(p.wig * 30) * 0.2; } else p.g.rotation.z = 0; }));
+      w.onUpdate((dt, t) => this.pots.forEach((p, i) => { const target = p === this.sel ? 1 : 0; p.lift += (target - p.lift) * Math.min(1, dt * 12); p.g.position.y = shelfY + p.lift * 0.35 + (p === this.sel ? Math.sin(t * 6) * 0.04 : 0); p.g.rotation.y = 0; if (p.wig > 0) { p.wig -= dt; p.g.rotation.z = Math.sin(p.wig * 30) * 0.2; } else p.g.rotation.z = 0; }));
 
       this.areas = FF.flags.areas(this.flagId);
       this.wrongs = 0;
@@ -282,7 +256,6 @@
     }
     /* The flag is always redrawn from scratch, bottom part first (stripes → circle →
        crescent/star/eagle), so a colour painted later can never cover one painted before. */
-    paintBlank() { this.repaint(); }
     repaint() {
       const { ctx } = this.cv, fd = this.fd;
       ctx.clearRect(0, 0, fd.w, fd.h);
@@ -291,16 +264,33 @@
       if (op) ctx.clip(op);                          // Nepal: only inside the flag's own shape
       ctx.fillStyle = BLANK; ctx.fillRect(0, 0, fd.w, fd.h);
       fd.parts.forEach(part => {
-        const f = part._paint;                       // { x, y, r, R, hex } once painted
-        if (FL().isPic(part.shape)) { FL().drawPart(ctx, part, f && f.r >= f.R ? f.hex : BLANK, { line: f && f.hex === part.hex ? null : 'rgba(0,0,0,.3)' }); return; }
+        const f = this.paint.get(part);                       // { x, y, r, R, hex } once painted
+        if (part.shape.t === 'wheel') {
+          // Paint the rim, spokes and hub over the stripe, leaving the gaps open.
+          if (!f || f.r >= f.R) {
+            FL().drawPart(ctx, part, f?.hex || '#8c849a');
+            return;
+          }
+          FL().drawPart(ctx, part, f?.under || '#8c849a');
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, Math.max(0.5, f.r), 0, Math.PI * 2);
+          ctx.clip();
+          FL().drawPart(ctx, part, f.hex);
+          ctx.restore();
+          return;
+        }
+        if (FL().isPic(part.shape)) return; // Draw above the region guides below.
         const path = FL().path(part.shape);
         ctx.save(); ctx.clip(path);
         ctx.fillStyle = BLANK; ctx.fillRect(0, 0, fd.w, fd.h);
-        if (!f || f.r < f.R) {                        // rain streaks on the parts still grey
-          ctx.globalAlpha = 0.3; ctx.strokeStyle = '#9b96aa'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-          for (let i = 0; i < 90; i++) { const x = (i * 37) % fd.w, y = (i * 53) % fd.h; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 2.5, y + 8); ctx.stroke(); }
-          ctx.globalAlpha = 1;
+        // Quiet diagonal guides distinguish untouched areas even on white flags.
+        ctx.strokeStyle = 'rgba(48,65,91,.16)'; ctx.lineWidth = .7;
+        ctx.beginPath();
+        for (let x = -fd.h; x < fd.w; x += 9) {
+          ctx.moveTo(x, 0); ctx.lineTo(x + fd.h, fd.h);
         }
+        ctx.stroke();
         if (f) {
           if (f.under) { ctx.fillStyle = f.under; ctx.fillRect(0, 0, fd.w, fd.h); }   // the colour it had before a repaint
           ctx.fillStyle = f.hex; ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(0.5, f.r), 0, Math.PI * 2); ctx.fill();
@@ -317,6 +307,7 @@
       fd.parts.forEach(p => {
         if (FL().isPic(p.shape)) return;
         const isGlow = glowArea && glowArea.parts.includes(p);
+        if (p.shape.t === 'wheel' && !isGlow) return;
         ctx.strokeStyle = isGlow ? `rgba(255,178,31,${0.4 + gk * 0.6})` : '#2a1f3d';
         ctx.lineWidth = isGlow ? 6 : 2.6;
         ctx.stroke(FL().path(p.shape));
@@ -325,6 +316,16 @@
       const op = FL().outlinePath(fd);
       if (op) ctx.stroke(op); else ctx.strokeRect(1, 1, fd.w - 2, fd.h - 2);
       ctx.restore();
+      // Picture emblems sit above guides, so a region boundary cannot cut the dragon.
+      fd.parts.filter(part => FL().isPic(part.shape)).forEach(part => {
+        const f = this.paint.get(part);
+        FL().drawPart(ctx, part, f?.under || UNPAINTED_INK, { line: '#40516b' });
+        if (!f) return;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(0.5, f.r), 0, Math.PI * 2); ctx.clip();
+        FL().drawPart(ctx, part, f.hex, { line: '#40516b' });
+        ctx.restore();
+      });
       if (this.tex) this.tex.needsUpdate = true;
     }
     nextArea() { return this.areas.find(a => !a.filled); }
@@ -384,10 +385,11 @@
       area.parts.forEach(part => {
         const b = FF.flags.shapeBox(part.shape);
         const R = Math.max(...[[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(c => Math.hypot(c[0] - qx, c[1] - qy))) + 6;
-        const prev = part._paint && part._paint.r >= part._paint.R ? part._paint.hex : null;
+        const prev = this.paint.get(part);
         // the right colour is the flag's exact colour; a wrong one is the jar's colour
-        part._paint = { x: qx, y: qy, r: 0, R, hex: right ? part.hex : pot.hex, under: prev };
-        this.tween(0.5, kk => { part._paint.r = R * kk; this.repaint(); }, FF.ease.out);
+        const paint = { x: qx, y: qy, r: 0, R, hex: right ? part.hex : pot.hex, under: prev && prev.r >= prev.R ? prev.hex : null };
+        this.paint.set(part, paint);
+        this.tween(0.5, kk => { paint.r = R * kk; this.repaint(); }, FF.ease.out);
       });
       F3.burst(this.w, this.cflag.cloth.localToWorld(new T.Vector3(qx / this.fd.w * this.cflag.W, -qy / this.fd.h * this.cflag.H, 0.2)), area.hex.toUpperCase() === '#FFFFFF' ? ['#ffffff', '#e8f6ff'] : area.hex, 12, 2.2);
       this.setProgress();
@@ -436,7 +438,7 @@
       this.lastStars = stars;
       if (FF.app && FF.app.profile) { const pr = FF.app.profile; pr.colourStars = pr.colourStars || {}; pr.colourStars[this.flagId] = Math.max(pr.colourStars[this.flagId] || 0, stars); FF.app.save(); }
       const rw = this.showStars(stars);
-      await this.wait(stars === 3 ? 5200 : 3400);
+      await this.wait(3400);
       if (!this.alive) return;
       this.tween(0.35, k => rw.setAttribute('opacity', (1 - k).toFixed(2))).then(() => rw.remove());
       await this.wait(200);
@@ -458,17 +460,15 @@
       const cid = FF.uid('fc');
       back.insertAdjacentHTML('beforeend', `<clipPath id="${cid}"><path d="${FF.hud.rr(10, 10, W - 20, H - 20, 16)}"/></clipPath>`);
       const fillG = FF.el('g', { 'clip-path': `url(#${cid})` }, back);
-      FF.el('rect', { x: 10, y: 10, width: W - 20, height: H - 20, fill: '#fff4d6' }, fillG);
+      FF.el('rect', { x: 10, y: 10, width: W - 20, height: H - 20, fill: '#effaff' }, fillG);
       this.greenRect = FF.el('rect', { x: 10, y: H - 10, width: W - 20, height: 0, fill: '#5cc531' }, fillG);
       this.greenTop = FF.el('rect', { x: 10, y: H - 10, width: W - 20, height: 6, fill: '#8de05a', opacity: 0 }, fillG);
-      FF.el('path', { d: FF.hud.rr(10, 10, W - 20, H - 20, 16), fill: 'none', stroke: '#e8c47a', 'stroke-width': 3, 'stroke-dasharray': '8 7' }, back);
-      FF.hud.text(back, '?', W / 2, H / 2 + 44, 130, { fill: '#ffcc2e', stroke: '#5a3214' });
+      FF.pngArt.image(back,'question',W/2-44,H/2-62,88,124);
       // front: the real flag
       const front = FF.el('g', { visibility: 'hidden' }, card);
       FF.hud.panel(front, 0, 0, W, H, { stroke: '#5a3214', sw: 5, r: 22 });
       const fs = Math.min((W - 40) / fd.w, (H - 40) / fd.h);
       const u = FF.flags.use(front, this.flagId, (W - fd.w * fs) / 2, (H - fd.h * fs) / 2, fd.w * fs, fd.h * fs);
-      u.g.insertAdjacentHTML('afterbegin', `<rect x="-4" y="-4" width="${fd.w * fs + 8}" height="${fd.h * fs + 8}" rx="6" fill="#5a3214"/>`);
       this.cardBack = back; this.cardFront = front; this.cardUp = false; this.cardBusy = false;
       FF.onTap(g, () => { if (!this.cDone) this.showFlag(false); }, this);
       this.tween(0.5, k => card.setAttribute('transform', `translate(${W / 2} ${H / 2}) scale(${(0.3 + 0.7 * k).toFixed(3)}) translate(${-W / 2} ${-H / 2})`), FF.ease.back);
@@ -516,7 +516,7 @@
     /* % of the flag coloured right = parts coloured / all parts */
     setProgress() {
       const parts = this.fd.parts;
-      const done = parts.filter(p => p._paint && p._paint.hex === p.hex).length;
+      const done = parts.filter(p => this.paint.get(p)?.hex === p.hex).length;
       const target = done / parts.length;
       const from = this.progress || 0;
       this.progress = target;
@@ -529,63 +529,43 @@
         this.greenTop.setAttribute('y', (this.cardH - 10 - v).toFixed(1));
       }, FF.ease.out);
     }
-    /* ---------- the reward: stars (+ golden name flag and island map for 0 flips) ---------- */
+    /* ---------- the paint reward ---------- */
     showStars(n) {
       const L = FF.el('g', { class: 'no-hit' }, this.layer.top);
       L.insertAdjacentHTML('beforeend', `<rect x="-700" y="0" width="2680" height="720" fill="#1a1030" opacity=".35"/>`);
       const star = (cx, cy, r, on) => `<path d="${FF.flags.starD(cx, cy, r, -90)}" transform="translate(0 6)" fill="rgba(40,20,5,.3)"/>
         <path d="${FF.flags.starD(cx, cy, r, -90)}" fill="${on ? FF.hud.candy('#ffc21f') : '#d9d2c4'}" stroke="#5a3214" stroke-width="7" stroke-linejoin="round"/>
         ${on ? `<path d="${FF.flags.starD(cx - r * 0.12, cy - r * 0.16, r * 0.42, -90)}" fill="#fff" opacity=".45"/>` : ''}`;
-      const top = n === 3 ? 150 : 250;
+      const top = 250;
       [0, 1, 2].forEach(i => {
         const sg = FF.el('g', { transform: `translate(${640 + (i - 1) * 150} ${top + (i === 1 ? -20 : 0)})` }, L);
         const inner = FF.el('g', { transform: 'scale(0)' }, sg);
-        inner.innerHTML = star(0, 0, i === 1 ? 72 : 60, i < n);
+        const radius=i===1?72:60;FF.pngArt.image(inner,'star',-radius,-radius,radius*2,radius*2);if(i>=n)inner.style.filter='grayscale(1)';
         this.after(250 + i * 350, () => {
           if (i < n) FF.audio.sfx('pop');
           this.tween(0.45, k => inner.setAttribute('transform', `scale(${k.toFixed(3)}) rotate(${((1 - k) * -40).toFixed(1)})`), FF.ease.backBig);
         });
       });
-      if (n === 3) {
-        // the Golden Ticket (assets/bg/golden-ticket.png) with the player's name written on it
-        const name = (FF.C.playerName || 'Champion').toString();
-        const TW = 1495, TH = 794, k = 760 / TW;           // ticket picture size → on screen
-        const tg = FF.el('g', { transform: `translate(640 ${236 + TH * k / 2})` }, L);
-        const ti = FF.el('g', { transform: 'scale(0)' }, tg);
-        const art = FF.el('g', { transform: `scale(${k}) translate(${-TW / 2} ${-TH / 2})` }, ti);
-        FF.el('image', { href: 'assets/bg/golden-ticket.png', x: 0, y: 0, width: TW, height: TH }, art);
-        // cover the printed name, then write the player's own name in the name box
-        FF.el('rect', { x: 104, y: 398, width: 440, height: 96, rx: 22, fill: '#fee6b3' }, art);
-        const nt = FF.el('text', { x: 324, y: 470, 'text-anchor': 'middle', 'font-size': name.length > 14 ? 44 : name.length > 9 ? 54 : 64, class: 'body-font', 'font-weight': 700, fill: '#5a3214' }, art);
-        nt.textContent = name.length > 20 ? name.slice(0, 20) : name;
-        this.after(1300, () => { FF.audio.sfx('chime'); FF.audio.sfx('cheer'); this.tween(0.6, kk => ti.setAttribute('transform', `scale(${kk.toFixed(3)}) rotate(${((1 - kk) * -8).toFixed(1)})`), FF.ease.backBig); });
-        L.setAttribute('data-reward', 'golden-ticket');
-      } else {
-        FF.hud.text(L, n === 2 ? 'Great colouring!' : 'Well done!', 640, 420, 64, { fill: '#ffffff', stroke: '#5a3214' });
-      }
+      FF.hud.text(L, '✓', 640, 420, 64, { fill: '#ffffff', stroke: '#5a3214' });
       L.setAttribute('data-stars', n);
       return L;
     }
     /* just the country's name on a small card (no map shape: it only confused children) */
     countryCard(parent, x, y) {
       const W = 236, Hh = 76;
-      const card = FF.hud.panel(parent, x, y, W, Hh, { stroke: '#5a3214', sw: 5, r: 22 });
+      const card = FF.hud.panel(parent, x, y, W, Hh, { role: 'prompt' });
       FF.hud.text(card, this.country.name, W / 2, Hh / 2 + 12, this.country.name.length > 9 ? 28 : 34, { fill: '#ffffff', stroke: '#5a3214' });
       return card;
     }
   }
   FF.games.map = MapColour;
 
-  /* Game — Paint the Flag: Grumble's rain washed a friend's flag grey; paint it back. */
   class PaintFlag extends MapColour {
     start() {
       FF.audio.music('calm');
       FF.pip.show(84, 704, 1.05);
       FF.pip.spot = { x: 26, y: 262, w: 330, tail: 'left' };     // left side: never on the flag, the jars or the cards
-      this.title = 'Paint the flag!';
-      this.colourLine = 'paintIntro';
-      // like before: first the real flag big — "look carefully" — then Grumble washes it grey
-      this.partB({ paint: true });
+      this.showPaintOpening();
     }
   }
   FF.games.paint = PaintFlag;

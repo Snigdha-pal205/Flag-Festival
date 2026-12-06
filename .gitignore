@@ -1,1 +1,9 @@
 .DS_Store
+
+# Duplicate source exports kept locally; the game uses export 3.
+/animation/sparky-animations 1/
+/animation/sparky-animations 2/
+/animation/sparky-animations 4/
+/animation/sparky-animations 5/
+/animation/sparky-animations 6/
+/animation/sparky-animations 7/

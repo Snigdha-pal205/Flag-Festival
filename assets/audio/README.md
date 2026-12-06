@@ -1,0 +1,12 @@
+# Opening voice and lip sync
+
+`puzzle-opening.mp3` is the existing recorded invitation.
+`puzzle-invitation.wav` preserves its pitch and speed, inserting .582 seconds
+of silence at source time .238 for the dramatic pause after “Kya”.
+`puzzle-invitation.json` was generated from the final WAV with
+[Rhubarb Lip Sync 1.14.0](https://github.com/DanielSWolf/rhubarb-lip-sync)
+using `rhubarb -r phonetic -f json`. The analyzer is a build-time tool only.
+
+The recording and analyzed cues load together. One Web Audio source owns the
+whole line; output-clock time selects the visible painted mouth attachment.
+The response button is only created after the voice finishes and a short hold.

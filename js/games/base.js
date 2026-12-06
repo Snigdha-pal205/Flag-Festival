@@ -59,7 +59,8 @@
   /* front-view festival world: camera at z=10, 1 unit = 100 stage px on the plane z = 0 */
   FF.frontWorld = function (o) {
     o = o || {};
-    const w = new F3.World(Object.assign({ cam: [0, 3.3, 10.9], look: [0, -0.45, 0], sun: [9, 13, 8], shadowExt: 14, bg: 'festival.jpg', shadowGround: -3.4 }, o));
+    const bg = o.focus ? 'river-meadow.png' : 'festival.jpg';
+    const w = new F3.World(Object.assign({ cam: [0, 3.3, 10.9], look: [0, -0.45, 0], sun: [9, 13, 8], shadowExt: 14, bg, shadowGround: -3.4 }, o));
     if (o.festival === true) F3.festival(w, Object.assign({ groundY: -3.4, pathZ: o.pathZ === undefined ? -1.2 : o.pathZ }, o.ground || {}));
     return w;
   };
@@ -143,25 +144,13 @@
       const fd = this.fd;
       const fw = w - 36, fh = Math.min(fw * fd.h / fd.w, 150);
       const fs = Math.min(fw / fd.w, fh / fd.h);
-      const H = fd.h * fs + 74;
+      const H = fd.h * fs + 36;
       const g = FF.el('g', { transform: `translate(${x} ${y})` }, this.layer.top);
       const inner = FF.el('g', {}, g);
       FF.hud.panel(inner, 0, 0, w, H, { stroke: '#5a3214', sw: 5, r: 22 });
-      FF.hud.text(inner, 'Copy this flag!', w / 2, 40, 26, { fill: '#ffcc2e', stroke: '#5a3214' });
-      const u = FF.flags.use(inner, this.flagId, (w - fd.w * fs) / 2, 56, fd.w * fs, fd.h * fs);
-      u.g.insertAdjacentHTML('afterbegin', `<rect x="-4" y="-4" width="${fd.w * fs + 8}" height="${fd.h * fs + 8}" rx="6" fill="#5a3214"/>`);
+      const u = FF.flags.use(inner, this.flagId, (w - fd.w * fs) / 2, 18, fd.w * fs, fd.h * fs);
       this.tween(0.5, k => inner.setAttribute('transform', `translate(${w / 2} ${H / 2}) scale(${(0.3 + 0.7 * k).toFixed(3)}) translate(${-w / 2} ${-H / 2})`), FF.ease.back);
       return g;
-    }
-    /* a small example flag in a corner (stage px), waving on a pole */
-    example(sx, sy, height) {
-      const w = this.w;
-      const p = w.atZ(sx, sy, 1.5);
-      const f = F3.flags.add(w, null, this.flagId, height || 0.75, { poleLen: (height || 0.75) * 1.7, amp: 0.05 });
-      f.group.position.copy(p).add(new T.Vector3(0, -(height || 0.75) * 1.7, 0));
-      f.group.scale.setScalar(0.001);
-      this.tween(0.5, k => f.group.scale.setScalar(Math.max(0.001, k)), FF.ease.back);
-      return f;
     }
   }
   FF.games.GameBase = GameBase;
@@ -169,14 +158,9 @@
   /* glossy jar of paint */
   FF.paintPot = function (w, hex) {
     const g = new T.Group();
-    const solid = F3.ownMat(new T.MeshStandardMaterial({ color: hex, roughness: 0.35, metalness: 0 }));
-    const isWhite = hex.toUpperCase() === '#FFFFFF';
-    const paint = F3.Cy(g, 0.44, 0.62, solid, 0, 0.31, 0);                       // the jar, full of paint
-    F3.Cy(g, 0.45, 0.06, F3.toy(isWhite ? '#c9c4bb' : '#ffffff'), 0, 0.06, 0);   // bottom rim
-    F3.Cy(g, 0.47, 0.1, F3.toy(isWhite ? '#c9c4bb' : '#ffffff'), 0, 0.63, 0);    // top rim
-    F3.S(g, 0.42, solid, 0, 0.66, 0, 1, 0.3, 1);                                 // a dome of paint on top
-    F3.S(g, 0.09, solid, 0.33, 0.5, 0.3, 1, 1.7, 1);                             // a drip down the side
-    F3.S(g, 0.07, solid, -0.2, 0.42, 0.38, 1, 1.4, 1);
+    const mat=F3.ownMat(new T.MeshBasicMaterial({map:FF.pngArt.texture('paint-pot',512,512),color:hex,transparent:true,alphaTest:.08,side:T.DoubleSide,toneMapped:false}));
+    const paint=F3.mesh(new T.PlaneGeometry(1.08,1.13),mat,0,.565,0,1,1,1,g);
+    paint.quaternion.copy(w.camera.quaternion);
     g.userData.paint = paint;
     g.scale.setScalar(1);
     g.traverse(n => { if (n.isMesh) n.userData.pot = g; });

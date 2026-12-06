@@ -1,5 +1,4 @@
-/* Flag Festival — app: profiles (saved in this browser only),
-   the session planner (GDD §3) and the game loop: 8–10 minutes, ending with the parade.  */
+/* Flag Festival — local profiles and the story session. */
 (function (FF) {
   'use strict';
   const KEY = 'flagFestival.v1';
@@ -9,8 +8,7 @@
 
   const app = FF.app = {};
 
-  /* ---------- two map sets: North Africa and South Asia ----------
-     Each PLAY uses one set (they take turns); the friends' flags always come from that set. */
+  /* The globe chooses between the North Africa and South Asia maps. */
   FF.C.africaCountries = FF.C.countries;
   FF.useRegion = function (id) {
     FF.region = id === 'asia' ? 'asia' : 'africa';
@@ -39,15 +37,20 @@
 
   /* ---------- scene switching ---------- */
   app.go = function (scene, wipe) {
-    const doIt = () => { FF.pip.clearBubble(); FF.pip.spot = null; FF.audio.stopVoice(); FF.show(scene); };   // each screen sets its own bubble spot
+    const doIt = () => {
+      FF.pip.clearBubble(); FF.pip.spot = null; FF.audio.stopVoice();
+      if (!(scene instanceof FF.story.Opening)) FF.pip.hide();
+      FF.show(scene);
+    };   // each screen sets its own bubble spot
     if (wipe === false || !FF.current) doIt();
     else FF.ui.wipe(doIt);
     return scene;
   };
   app.home = function () {
     app.token++;
+    app.surprise.stop();
     FF.ui.showTop(false);
-    if (FF.friends) FF.friends.strip.hide();
+    FF.story.progress.hide();
     app.go(new FF.scenes.Title());
   };
   /* no "Who is playing?" page: PLAY goes straight into the game with one saved progress */
@@ -113,119 +116,113 @@
   };
 
   /* ---------- run one scene and wait for it to say "done" ---------- */
-  function runScene(Cls, args) {
-    return new Promise(resolve => { app.go(new Cls(Object.assign({}, args, { done: resolve }))); });
+  function runScene(Cls, args, wipe) {
+    return new Promise(resolve => { app.go(new Cls(Object.assign({}, args, { done: resolve })), wipe); });
   }
 
-  /* ---------- the story flow (two friends lost their real flags) ----------
-     TEAM_SIZE friends — 2, so it stays simple for young children.
-     PLAY →
-       1 opening parade: Ellie, Andy and Donny march with "?" flags; Pip asks for help
-       2 the map with the countries of their flags missing — put them all back
-       3 game steps (Colour, Build, Jigsaw, Catch × each flag) in a random order where
-         the same flag and the same game never come twice in a row
-       4 straight after a friend's 4th game: "Choose the right flag" — the "?" becomes the real flag
-       5 final parade with the real flags
-     Nothing locks; every step can always be finished. */
-  const STORY_GAMES = ['colour', 'build', 'jigsaw', 'catch'];
-  const TEAM_SIZE = 2;
-  const GAME_CLASS = { colour: 'paint', build: 'build', jigsaw: 'jigsaw', catch: 'catch' };
+  /* Each country gets every activity. Shuffle without repeating a country or activity back to back. */
+  const STORY_GAMES = ['jigsaw', 'build', 'catch', 'paint'];
+  const COUNTRY_COUNT = 3;
 
-  /* every flag × every game, in a random order: never the same flag or game twice in a row.
-     Random order first (shuffle again until it fits); a random search guarantees an answer. */
-  app.makeOrder = function (flags, games) {
-    const all = [];
-    flags.forEach(f => games.forEach(g => all.push({ flag: f, game: g })));
-    const ok = list => list.every((s, i) => i === 0 || (s.flag !== list[i - 1].flag && s.game !== list[i - 1].game));
-    for (let i = 0; i < 400; i++) { const o = FF.shuffle(all.slice()); if (ok(o)) return o; }
-    const out = [];
-    const dfs = pool => {
-      if (!pool.length) return true;
-      const last = out[out.length - 1];
-      for (const c of FF.shuffle(pool.filter(s => !last || (s.flag !== last.flag && s.game !== last.game)))) {
-        out.push(c);
-        if (dfs(pool.filter(x => x !== c))) return true;
-        out.pop();
+  function storyOrder(countries) {
+    const order = [];
+    function arrange(remaining) {
+      if (!remaining.length) return true;
+      const last = order[order.length - 1];
+      const candidates = FF.shuffle(remaining.filter(step => !last || (
+        step.country !== last.country && step.game !== last.game
+      )));
+      for (const step of candidates) {
+        order.push(step);
+        if (arrange(remaining.filter(other => other !== step))) return true;
+        order.pop();
       }
       return false;
-    };
-    dfs(all);
-    return out;
-  };
+    }
+    arrange(countries.flatMap(country => STORY_GAMES.map(game => ({ country, game }))));
+    return order;
+  }
 
-  app.runSession = async function () {
+  app.runSession = async function (options) {
+    options = options && typeof options === 'object' ? options : {};
     const tok = ++app.token;
     const p = app.profile;
     p.lastDate = today();
     app.save();
-    FF.audio.music('festival');
-    // this time's map set: North Africa and South Asia take turns
-    const region = p.lastRegion === 'africa' ? 'asia' : p.lastRegion === 'asia' ? 'africa' : FF.pick(['africa', 'asia']);
-    p.lastRegion = region;
+    app.surprise.stop();
+    FF.story.progress.hide();
+    FF.ui.buntingG.innerHTML = '';
+    FF.ui.slotPos = [];
+    const region = ['africa', 'asia'].includes(options.region) ? options.region : FF.pick(['africa', 'asia']);
     FF.useRegion(region);
-    // the friends' countries, new ones first (the ones from last time go to the back)
-    const recent = (p.recent || []).slice(-3);
-    const ids = FF.C.countries.map(c => c.id);
-    const pickIds = FF.shuffle(ids.filter(id => !recent.includes(id))).concat(FF.shuffle(recent.filter(id => ids.includes(id)))).slice(0, TEAM_SIZE);
-    p.recent = pickIds.slice();
+    const recent = (p.recent || []).slice(-COUNTRY_COUNT);
+    const featured = region === 'africa' ? FF.C.countries.find(country => country.id === 'sudan') : null;
+    const available = FF.C.countries.filter(country => country !== featured);
+    let countries = (featured ? [featured] : [])
+      .concat(FF.shuffle(available.filter(country => !recent.includes(country.id))),
+        FF.shuffle(available.filter(country => recent.includes(country.id))))
+      .slice(0, COUNTRY_COUNT);
+    if (options.countryIds?.length === COUNTRY_COUNT) {
+      const chosen = options.countryIds.map(id => FF.C.countries.find(country => country.id === id));
+      if (chosen.every(Boolean) && new Set(chosen).size === COUNTRY_COUNT) countries = chosen;
+    }
+    p.lastRegion = region;
+    p.recent = countries.map(country => country.id);
     app.save();
-    const team = FF.friends.makeTeam(pickIds);
-    // only what this game needs: the 2 friends' pictures, the flag artwork, the "?" name flags
-    await Promise.all([FF.friends.preload(team.map(m => m.kind)), FF.flags.preloadPictures()]);
+    FF.audio.preloadVoice('puzzleOpening');
+    const artwork = FF.flags.preloadPictures();
+    await FF.pip.char.ready;
     if (tok !== app.token) return;
-    await FF.friends.warm(team);                 // the "?" name-flag pictures, ready before the parade
+    await runScene(FF.story.Opening, { region }, false);
     if (tok !== app.token) return;
-    FF.friends.warmLater(team);                  // the real-flag pictures: made quietly in the background
-    FF.ui.buntingG.innerHTML = ''; FF.ui.slotPos = [];   // the friends strip replaces the bunting
+
+    FF.ui.showTop(true);
+    FF.story.progress.show(countries);
+    await runScene(FF.games.map3, {
+      country: countries[0], countries, fromGlobe: true,
+      level: options.level || levelFor(p, countries[0].id, 'map'),
+      learned: learnedList(p)
+    }, false);
+    if (tok !== app.token) return;
+    countries.forEach(({ id }) => {
+      p.flags[id] = Object.assign({}, p.flags[id], { learned: true });
+    });
+    app.save();
+    await artwork;
+    if (tok !== app.token) return;
     app.surprise.start();
 
-    // 1 opening parade
-    FF.ui.showTop(false);
-    await runScene(FF.story.FriendParade, { final: false });
+    // One shared sorting round is always the first activity after the map.
+    await runScene(FF.games.sort, { country: countries[0], countries });
     if (tok !== app.token) return;
+    FF.story.progress.show(countries);
 
-    // 2 the map with the friends' countries missing
-    FF.ui.showTop(true);
-    FF.friends.strip.show();
-    FF.friends.strip.focus(-1);
-    await runScene(FF.games.map3, { country: team[0].country, countries: team.map(m => m.country), level: levelFor(p, team[0].country.id, 'map'), learned: learnedList(p) });
-    if (tok !== app.token) return;
-    team.forEach(m => { p.flags[m.country.id] = Object.assign({}, p.flags[m.country.id], { learned: true }); });
-    app.save();
-
-    // 3 + 4 the game steps (4 per friend), each friend's flag reveal straight after its 4th game
-    const order = app.makeOrder(team.map(m => m.country.id), STORY_GAMES);
-    app.lastOrder = order;
-    for (const step of order) {
+    const completed = {};
+    for (const { country, game } of storyOrder(countries)) {
+      await runScene(FF.story.StepIntro, { country, game });
       if (tok !== app.token) return;
-      const m = team.find(t => t.country.id === step.flag);
-      await runScene(FF.story.StepIntro, { member: m, game: step.game });
+      const { id } = country;
+      await runScene(FF.games[game], { country, countries, level: options.level || levelFor(p, id, game), learned: learnedList(p) });
       if (tok !== app.token) return;
-      const key = GAME_CLASS[step.game];
-      FF.ui.showTop(true);
-      FF.friends.strip.show();
-      FF.friends.strip.focus(m.i);
-      await runScene(FF.games[key], { country: m.country, level: levelFor(p, m.country.id, key), learned: learnedList(p) });
-      if (tok !== app.token) return;
-      p.plays[m.country.id] = p.plays[m.country.id] || {};
-      p.plays[m.country.id][key] = (p.plays[m.country.id][key] || 0) + 1;
-      m.games++;
+      const plays = p.plays[id] || (p.plays[id] = {});
+      plays[game] = (plays[game] || 0) + 1;
+      completed[id] = (completed[id] || 0) + 1;
+      FF.story.progress.update(id, completed[id]);
       app.save();
-      const ii = m.i;
-      setTimeout(() => FF.friends.strip.refresh(ii, true), 900);   // the friend gets livelier (seen in the next step)
-      if (m.games === STORY_GAMES.length && !m.revealed) {
-        await runScene(FF.story.Reveal, { member: m });
-        if (tok !== app.token) return;
-        p.flags[m.country.id] = Object.assign({}, p.flags[m.country.id], { learned: true, done: true });
-        app.save();
-      }
     }
     app.surprise.stop();
 
-    // 5 the final parade with the real flags
-    FF.friends.strip.hide();
+    for (const country of countries) {
+      FF.story.progress.update(country.id);
+      await runScene(FF.story.Reveal, { country, countries });
+      if (tok !== app.token) return;
+      p.flags[country.id] = Object.assign({}, p.flags[country.id], { learned: true, done: true });
+      app.save();
+    }
+
+    FF.story.progress.hide();
     FF.ui.showTop(false);
-    app.go(new FF.story.FriendParade({ final: true }));
+    app.go(new FF.story.Finish({ countries }));
   };
   app.paradeAndGoodbye = async function (tok) {
     const p = app.profile;
@@ -281,15 +278,32 @@
     }
   };
 
+  // Direct preview lets sorting be tested without replaying the opening or map.
+  app.previewSort = async function () {
+    const tok = ++app.token;
+    app.surprise.stop();
+    FF.useRegion('asia');
+    FF.story.progress.hide();
+    await FF.flags.preloadPictures();
+    if (tok !== app.token) return;
+    const countries = FF.shuffle(FF.C.countries).slice(0, 3);
+    app.go(new FF.games.sort({ country: countries[0], countries, preview: true }), false);
+  };
+
   /* ---------- boot ---------- */
   function boot() {
     FF.initStage();
     FF.art.initDefs();
     FF.three.init();
     // the title screen first; everything else loads quietly once it is showing
-    FF.three.preloadBg(['title.jpg']);
+    FF.three.preloadBg(['festival.jpg']);
     FF.three.chars.preload();
-    setTimeout(() => { FF.three.preloadBg(['festival.jpg', 'ocean.jpg']); FF.friends.common(); FF.flags.preloadPictures(); }, 1200);
+    setTimeout(() => {
+      FF.three.preloadBg(['river-meadow.png']);
+      FF.three.preloadBg(['ocean.jpg'], true);
+      FF.flags.preloadPictures();
+    }, 1200);
+    FF.pngArt.load();
     FF.ui.init();
     FF.pip.init();
     FF.audio.setMusicOn(app.store.settings.music !== false);
@@ -298,9 +312,9 @@
     const unlock = () => { FF.audio.init(); window.removeEventListener('pointerdown', unlock, true); };
     window.addEventListener('pointerdown', unlock, true);
     app.fullScreen.watch();
-    app.go(new FF.scenes.Title(), false);
-    // wait for the fonts, then redraw the title so letters are measured right
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (FF.current instanceof FF.scenes.Title) app.go(new FF.scenes.Title(), false); });
+    if (new URLSearchParams(location.search).get('game') === 'sort') app.previewSort();
+    else app.go(new FF.scenes.Title(), false);
+    FF.debug.init();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

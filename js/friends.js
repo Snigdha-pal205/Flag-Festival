@@ -1,10 +1,8 @@
 /* Flag Festival — the animal friends of the story (two of: Ellie the elephant, Andy the ant,
    Donny the donkey — a different pair each PLAY), from the artist's frame sheet in assets/chars/friends/.
 
-   Every frame carries a yellow flag. Until the real flag is won back, the "?" on it is
-   covered and the country's NAME is written on the yellow cloth instead. <kind>-<n>-flag.png marks exactly where that flag
-   cloth is (alpha) and how its folds are shaded (grey), so once a child wins the real flag
-   back we paint the real flag onto the same cloth, keeping the folds.
+   Every frame carries a yellow question-mark flag. The country name is added to the
+   original artwork. The flag masks and cloth textures are used for the real-flag reveal.
 
    Moods (one step per finished game):  0 asleep · 1 awake · 2 smiling · 3 bouncing · 4 dancing */
 (function (FF) {
@@ -18,6 +16,17 @@
     giraffe: [[266, 317, 123, 19, 114, 82], [266, 317, 153, 21, 110, 83], [266, 317, 142, 19, 108, 82], [266, 317, 139, 18, 105, 81], [266, 317, 130, 16, 106, 81], [266, 317, 124, 19, 104, 82]],
     deer: [[280, 312, 140, 16, 108, 83], [280, 312, 170, 14, 107, 83], [280, 312, 166, 14, 107, 85], [280, 312, 156, 14, 110, 82], [280, 312, 162, 13, 107, 84], [280, 312, 149, 13, 103, 84]]
   };
+  // Match the head position across the artist's separately framed parade poses.
+  const POSE_OFFSET = {
+    elephant: [0, -22, -16, -9, -12, -4],
+    ant: [0, -30, -27, -24, -29, -26],
+    donkey: [0, -30, -27, -26, -28, -24],
+    lion: [0, -30, -30, -19, -21, -10],
+    giraffe: [0, -29, -21, -16, -11, -5],
+    deer: [0, -30, -28, -20, -22, -15]
+  };
+  const WALK_POSES = [1, 2, 3, 5];
+  const DANCE_POSES = [4, 6];
   const Fr = FF.friends = {
     KINDS: [{ kind: 'elephant', name: 'Ellie' }, { kind: 'ant', name: 'Andy' }, { kind: 'donkey', name: 'Donny' },
             { kind: 'lion', name: 'Leo' }, { kind: 'giraffe', name: 'Gigi' }, { kind: 'deer', name: 'Hiru' }],
@@ -48,9 +57,9 @@
   Fr.common = function () {
     if (Fr.ready) return Fr.ready;
     const jobs = [];
-    jobs.push(load('assets/bg/name-flag.png').then(im => { Fr.imgs.nameflag = im; }));   // the glossy "?" flag cloth
-    jobs.push(load('assets/bg/flag-shade.png').then(im => { Fr.imgs.flagshade = im; }));  // its folds (for real flags)
-    jobs.push(load('assets/bg/flag-shine.png').then(im => { Fr.imgs.flagshine = im; }));  // its shine
+    jobs.push(load('assets/bg/name-flag.webp').then(im => { Fr.imgs.nameflag = im; }));   // the glossy "?" flag cloth
+    jobs.push(load('assets/bg/flag-shade.webp').then(im => { Fr.imgs.flagshade = im; }));  // its folds (for real flags)
+    jobs.push(load('assets/bg/flag-shine.webp').then(im => { Fr.imgs.flagshine = im; }));  // its shine
     // flags that have their own ready-made artwork (Nepal: not a rectangle, so not on the cloth)
     Object.keys(FLAG_ART).forEach(id => jobs.push(load(FLAG_ART[id]).then(im => { Fr.imgs['art-' + id] = im; })));
     // the names on the flags use the game's title font: wait for it before drawing any
@@ -62,15 +71,15 @@
   /* the picture of one frame: a yellow flag with the country's name on it (flagId null),
      or the real flag painted onto the cloth. Drawn at 2× so the name stays sharp. */
   const Q = 2;
-  const FLAG_ART = { nepal: 'assets/flags/nepal-cloth.png' };
+  const FLAG_ART = { nepal: 'assets/flags/nepal-cloth.webp' };
   // the flag is drawn bigger than in the artwork: much wider (grows right, away from the
   // friend) and a bit taller (grows down the pole) — so it never covers the friend's face.
   // Every friend gets the same flag size for its height (some artworks have bigger flags).
   const FLAG_W = 0.57, FLAG_H = 0.36;       // flag width / height as a share of the friend's height
   const grow = m => ({ bx: FLAG_W * m.h / m.fw, by: FLAG_H * m.h / m.fh });
   const EX = 175;           // extra room on the right of every picture for the bigger flag
-  /* Where each flag's hoist edge (the side that meets the pole) is in its own picture:
-     x = h0 + hs * y (picture pixels). Measured from the pictures. */
+  /* Hoist edge x = h0 + hs * y, measured with the art at 420 px wide. */
+  const HOIST_REFERENCE_WIDTH = 420;
   const HOIST = {
     cloth: { h0: -2.7, hs: 0.0446 },          // the glossy cloth (name flag + real flags), 420 px wide
     nepal: { h0: -0.76, hs: 0.0438 }          // the artist's Nepal flag, 420 px wide
@@ -115,34 +124,67 @@
     if (!c) return Promise.resolve();
     return new Promise(res => {
       if (!c.toBlob) { Fr.urls[key] = c.toDataURL(); res(); return; }
-      c.toBlob(bl => { if (!Fr.urls[key]) Fr.urls[key] = bl ? URL.createObjectURL(bl) : c.toDataURL(); res(); }, 'image/webp', 0.92);
+      c.toBlob(async bl => {
+        if (!Fr.urls[key]) Fr.urls[key] = bl ? URL.createObjectURL(bl) : c.toDataURL();
+        const frame = new Image();
+        frame.src = Fr.urls[key];
+        await frame.decode().catch(() => {});
+        res();
+      }, 'image/webp', 0.92);
     });
   };
+  function nameTabWidth(ctx, label) {
+    ctx.font = '22px "Lilita One", "Fredoka", sans-serif';
+    return Math.max(58, Math.min(140, ctx.measureText(label).width + 22));
+  }
+  const nameTabX = (m, width) => Math.max(m.fx + 12, m.fx + m.fw * 0.62 - width / 2);
+  const nameTabY = m => m.fy + m.fh * 0.76;
+  function drawNameTab(ctx, label, width, x, y) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, 30, 9);
+    ctx.fillStyle = '#fff1bf';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#95601f';
+    ctx.stroke();
+    ctx.fillStyle = '#5b3517';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + width / 2, y + 15, width - 22);
+  }
   function compose(kind, n, flagId, label) {
-    const base = Fr.imgs[`${kind}-${n}`], mask = Fr.imgs[`${kind}-${n}-flag`];
-    const cloth = Fr.imgs.nameflag, shade = Fr.imgs.flagshade, shine = Fr.imgs.flagshine;
-    if (!base || !mask || !cloth || !shade || !shine) return null;
+    const base = Fr.imgs[`${kind}-${n}`];
+    if (!base) return null;
     const m = Fr.meta(kind, n);
     const c = document.createElement('canvas'); c.width = (m.w + EX) * Q; c.height = m.h * Q;
     const ctx = c.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
+    const fd = flagId ? FF.flags.data(flagId) : null;
+    if (!fd) {
+      ctx.scale(Q, Q);
+      ctx.drawImage(base, 0, 0, m.w, m.h);
+      if (label) {
+        const width = nameTabWidth(ctx, label);
+        drawNameTab(ctx, label, width, nameTabX(m, width), nameTabY(m));
+      }
+      return c;
+    }
+    const mask = Fr.imgs[`${kind}-${n}-flag`];
+    const cloth = Fr.imgs.nameflag, shade = Fr.imgs.flagshade, shine = Fr.imgs.flagshine;
+    if (!mask || !cloth || !shade || !shine) return null;
     const { by: BY } = grow(m);
     const ch = m.fh * BY, top = m.fy - 2;                     // flag height and top, in frame pixels
     const pl = poleLine(kind, n, m, mask);
     /* draw a flag picture so that its hoist edge runs exactly along the friend's tilted pole */
     const place = (src, W0, H0, hz, H) => {
-      const s = H / H0, cc = s * (pl.As - hz.hs), e = pl.A0 + pl.As * (top - m.fy) - s * hz.h0 - 1;
+      const s = H / H0, cc = s * (pl.As - hz.hs);
+      const e = pl.A0 + pl.As * (top - m.fy) - s * hz.h0 * W0 / HOIST_REFERENCE_WIDTH - 1;
       ctx.save(); ctx.scale(Q, Q); ctx.transform(s, 0, cc, s, e, top);
       ctx.drawImage(src, 0, 0, W0, H0);
       ctx.restore();
-      return (u, v) => ({ x: (s * u + cc * v + e) * Q, y: (s * v + top) * Q, s: s * Q });   // picture point → canvas
     };
-    const fd = flagId ? FF.flags.data(flagId) : null;
     const CW = cloth.naturalWidth, CH = cloth.naturalHeight;
-    let at = null;
-    if (!fd) {
-      at = place(cloth, CW, CH, HOIST.cloth, ch);                              // the glossy "?" cloth
-    } else if (Fr.imgs['art-' + flagId]) {
+    if (Fr.imgs['art-' + flagId]) {
       const art = Fr.imgs['art-' + flagId];                                    // Nepal: the artist's flag
       place(art, art.naturalWidth, art.naturalHeight, HOIST.nepal, ch * 1.3);
     } else {
@@ -163,19 +205,6 @@
     bx.drawImage(base, 0, 0, body.width, body.height);
     bx.globalCompositeOperation = 'destination-out'; bx.drawImage(mask, 0, 0, body.width, body.height);
     ctx.drawImage(body, 0, 0);
-    if (!fd) {
-      const text = (str, p, size, maxW, fill, stroke) => {
-        ctx.font = `${size}px "Lilita One", "Fredoka", sans-serif`;
-        const tw = ctx.measureText(str).width;
-        if (tw > maxW) { size *= maxW / tw; ctx.font = `${size}px "Lilita One", "Fredoka", sans-serif`; }
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-        ctx.lineWidth = Math.max(3, size * 0.2); ctx.strokeStyle = stroke; ctx.strokeText(str, p.x, p.y);
-        ctx.fillStyle = fill; ctx.fillText(str, p.x, p.y);
-      };
-      const q = at(CW * 0.48, CH * 0.36), nm = at(CW * 0.48, CH * 0.72);
-      text('?', q, CH * 0.44 * q.s, CW * q.s, '#ffffff', '#e2700a');                       // the big "?"
-      if (label) text(label, nm, CH * 0.26 * nm.s, CW * 0.78 * nm.s, '#ffffff', '#7a4a10'); // the country
-    }
     return c;
   }
 
@@ -222,24 +251,62 @@
       this.w = this.h * m1.w / m1.h;
       this.g = FF.el('g', { class: 'no-hit' }, parent);
       this.inner = FF.el('g', {}, this.g);
-      // all 6 poses are ready as separate pictures; moving only shows/hides them, so nothing
-      // has to load or redraw mid-animation (that caused flicker and stutter)
-      const wImg = this.h * (m1.w + EX) / m1.h;   // the picture includes room on the right for the big flag
-      this.imgs = [1, 2, 3, 4, 5, 6].map(() => FF.el('image', { x: (-this.w / 2).toFixed(1), y: (-this.h).toFixed(1), width: wImg.toFixed(1), height: this.h.toFixed(1), visibility: 'hidden', preserveAspectRatio: 'none' }, this.inner));
+      this.poses = FF.el('g', {}, this.inner);
+      this.parade = !!o.parade;
+      // Prepare the pose pictures once and animate only the group transform and frame visibility.
+      const wImg = this.parade && !o.flag ? this.w : this.h * (m1.w + EX) / m1.h;
+      this.imgs = POSE_OFFSET[member.kind].map(offset => {
+        const x = -this.w / 2 + (this.parade ? offset * this.h / m1.h : 0);
+        return FF.el('image', { x: x.toFixed(1), y: (-this.h).toFixed(1), width: wImg.toFixed(1), height: this.h.toFixed(1), visibility: 'hidden', preserveAspectRatio: 'none' }, this.poses);
+      });
       this.zz = FF.el('g', { class: 'no-hit' }, this.g);
       this.x = o.x || 0; this.y = o.y || 0; this.s = 1;
       this.mood = o.mood || 0; this.walk = !!o.walk;
+      this.speed = this.walk ? 1 : 0;
+      this.stride = 0;
+      this.previousPose = null;
       this.flag = o.flag || null;
+      if (this.parade && !this.flag) this.makeParadeTab();
       this.t = Math.random() * 4; this.n = 0; this.jump = 0;
       this.loadPics();
       this.setFrame(1);
       this.update(0);
     }
-    loadPics() { this.imgs.forEach((im, i) => im.setAttribute('href', Fr.url(this.m.kind, i + 1, this.flag, this.m.country.name))); }
+    makeParadeTab() {
+      const c = document.createElement('canvas');
+      c.width = 144 * Q; c.height = 34 * Q;
+      const ctx = c.getContext('2d');
+      ctx.scale(Q, Q);
+      const label = this.m.country.name;
+      this.tabWidth = nameTabWidth(ctx, label);
+      drawNameTab(ctx, label, this.tabWidth, 2, 2);
+      this.tabScale = this.h / Fr.meta(this.m.kind, 1).h;
+      this.tab = FF.el('image', { href: c.toDataURL(), width: 144, height: 34 }, this.inner);
+    }
+    loadPics() {
+      this.imgs.forEach((im, i) => {
+        const raw = DIR + `${this.m.kind}-${i + 1}.webp`;
+        im.setAttribute('href', this.tab ? raw : Fr.url(this.m.kind, i + 1, this.flag, this.m.country.name));
+      });
+    }
     setFrame(n) {
       if (n === this.n) return;
-      if (this.n) this.imgs[this.n - 1].setAttribute('visibility', 'hidden');
-      this.imgs[n - 1].setAttribute('visibility', 'visible');
+      if (this.previousPose) this.previousPose.setAttribute('visibility', 'hidden');
+      const next = this.imgs[n - 1];
+      const previous = this.imgs[this.n - 1];
+      if (this.parade && previous) {
+        // Fade the new pose over the previous one. Keeping the lower layer opaque
+        // avoids a flash in the parts that overlap, like the face and the flag.
+        this.previousPose = previous;
+        this.previousFrame = this.n;
+        this.poseBlend = 0;
+        this.poses.append(next);
+        next.setAttribute('opacity', 0);
+        previous.setAttribute('opacity', 1);
+      } else if (previous) {
+        previous.setAttribute('visibility', 'hidden');
+      }
+      next.setAttribute('visibility', 'visible');
       this.n = n;
     }
     setFlag(flagId) { this.flag = flagId; this.loadPics(); }
@@ -248,7 +315,9 @@
     /* where the flag cloth is on screen (stage px) */
     flagStage() {
       const m = Fr.meta(this.m.kind, this.n || 1), k = this.h / m.h * this.s, g = grow(m);
-      return { x: this.x + (m.fx + m.fw * g.bx / 2 - m.w / 2) * k, y: this.y + (m.fy + m.fh * g.by / 2 - m.h) * k };
+      const width = this.flag ? m.fw * g.bx : m.fw;
+      const height = this.flag ? m.fh * g.by : m.fh;
+      return { x: this.x + (m.fx + width / 2 - m.w / 2) * k, y: this.y + (m.fy + height / 2 - m.h) * k };
     }
     update(dt) {
       this.t += dt;
@@ -258,14 +327,17 @@
       // (no sharp bounces), slow sways. "soft(f)" goes 0 → 1 → 0 smoothly, f times a second.
       const soft = f => (1 - Math.cos(t * f * Math.PI * 2)) / 2;
       let n = 1, bob = 0, rot = 0, sx = 1, sy = 1, sleepy = false;
-      if (this.walk) {                                          // marching: 4 steps a second
-        n = [1, 2, 3, 5][Math.floor(t * 4) % 4];
-        bob = soft(2) * 0.025;
-        if (this.mood >= 4) { n = Math.floor(t * 2) % 2 ? 6 : 4; rot = Math.sin(t * Math.PI) * 3; }
+      if (this.walk) {
+        this.stride += dt * this.speed * 1.65;
+        const step = this.stride * Math.PI * 2;
+        n = WALK_POSES[Math.floor(this.stride * 4) % 4];
+        bob = (1 - Math.cos(step * 2)) * 0.008 * this.speed;
+        rot = Math.sin(step) * 1.2 * this.speed;
+        if (this.mood >= 4) n = DANCE_POSES[Math.floor(this.stride * 2) % 2];
       } else if (this.mood <= 0) {                              // asleep: grey-ish, drooping, z z z
         n = 1; sleepy = true; rot = -6; sy = 1 + Math.sin(t * 1.6) * 0.015;
       } else if (this.mood === 1) {                             // awake: little breaths, a blink now and then
-        n = (t % 3.6) < 0.3 ? 4 : 1; sy = 1 + Math.sin(t * 2) * 0.015;
+        n = !this.parade && (t % 3.6) < 0.3 ? 4 : 1; sy = 1 + Math.sin(t * 2) * 0.015;
       } else if (this.mood === 2) {                             // smiling
         n = (t % 3) < 2 ? 4 : 1; sy = 1 + Math.sin(t * 2) * 0.02;
       } else if (this.mood === 3) {                             // bouncing happily (slow, soft hops)
@@ -275,6 +347,18 @@
       }
       bob += Math.sin(this.jump / 0.45 * Math.PI) * 0.25;
       this.setFrame(n);
+      let blend = 1;
+      if (this.previousPose) {
+        this.poseBlend = Math.min(1, this.poseBlend + dt / 0.085);
+        const k = this.poseBlend;
+        blend = k * k * (3 - 2 * k);
+        this.imgs[this.n - 1].setAttribute('opacity', blend);
+        if (k === 1) {
+          this.previousPose.setAttribute('visibility', 'hidden');
+          this.previousPose = null;
+        }
+      }
+      if (this.tab) this.positionParadeTab(blend);
       if (sleepy !== this._sleepy) { this._sleepy = sleepy; if (sleepy) this.inner.setAttribute('filter', 'url(#ff-sleepy)'); else this.inner.removeAttribute('filter'); }
       const H = this.h * this.s;
       this.g.setAttribute('transform', `translate(${this.x.toFixed(1)} ${(this.y - bob * H).toFixed(1)})`);
@@ -291,6 +375,17 @@
         });
       } else if (this.zz.childNodes.length) this.zz.innerHTML = '';
     }
+    positionParadeTab(blend) {
+      const kind = this.m.kind;
+      const pose = Fr.meta(kind, this.n);
+      const oldFrame = this.previousPose ? this.previousFrame : this.n;
+      const oldPose = Fr.meta(kind, oldFrame);
+      const x = FF.lerp(nameTabX(oldPose, this.tabWidth) + POSE_OFFSET[kind][oldFrame - 1],
+        nameTabX(pose, this.tabWidth) + POSE_OFFSET[kind][this.n - 1], blend);
+      const y = FF.lerp(nameTabY(oldPose), nameTabY(pose), blend);
+      const scale = this.tabScale;
+      this.tab.setAttribute('transform', `translate(${((x - 2) * scale - this.w / 2).toFixed(2)} ${((y - 2) * scale - this.h).toFixed(2)}) scale(${scale})`);
+    }
     remove() { this.g.remove(); }
   }
   Fr.Sprite = Sprite;
@@ -303,14 +398,15 @@
     if (!team.length) return;
     const W = 156, PW = W * team.length + 16, x0 = 640 - PW / 2;
     const g = strip.g = FF.el('g', { class: 'no-hit', 'data-strip': '1' }, FF.layers.ui);
-    FF.hud.panel(g, x0, 4, PW, 72, { stroke: '#3d9bff', r: 20 });   // short, so titles below never touch it
+    FF.hud.panel(g, x0, 12, PW, 66, { color: '#fff5df', stroke: '#8d5637', sw: 3, r: 21 });
     strip.slots = team.map((m, i) => {
       const cx = x0 + 8 + W * i + W / 2;
-      const glow = FF.el('rect', { x: cx - W / 2 + 4, y: 9, width: W - 8, height: 62, rx: 16, fill: '#ffe14d', opacity: 0 }, g);
-      const sp = new Sprite(g, m, { h: 62, x: cx - 50, y: 72, mood: m.games, flag: m.revealed ? m.flag : null });
-      const dots = FF.el('g', { transform: `translate(${cx + 23} 22)` }, g);
-      const nm = FF.hud.text(g, m.name, cx + 34, 67, 15, { fill: '#2a1f3d' });
-      const slot = { m, sp, dots, glow, nm };
+      if (i) FF.el('path', { d: `M${cx - W / 2} 24 V66`, stroke: '#e6c9a4', 'stroke-width': 2 }, g);
+      const glow = FF.el('rect', { x: cx - W / 2 + 5, y: 18, width: W - 10, height: 54, rx: 16, fill: '#ffdd83', opacity: 0 }, g);
+      const sp = new Sprite(g, m, { h: 57, x: cx - 48, y: 72, mood: m.games, flag: m.revealed ? m.flag : null });
+      const dots = FF.el('g', { transform: `translate(${cx - 2} 59)` }, g);
+      FF.el('text', { x: cx + 26, y: 42, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, class: 'body-font', fill: '#542f26' }, g).textContent = m.name;
+      const slot = { m, sp, dots, glow };
       strip.drawDots(slot);
       return slot;
     });
@@ -320,10 +416,10 @@
   strip.drawDots = function (slot) {
     const n = slot.m.games;
     slot.dots.innerHTML = [0, 1, 2, 3].map(i => {
-      const x = (i % 2) * 20, y = Math.floor(i / 2) * 19;
+      const x = i * 18;
       return i < n
-        ? `<circle cx="${x}" cy="${y}" r="8" fill="${FF.hud.grad('#3fcf5a')}" stroke="#ffffff" stroke-width="2.5"/>`
-        : `<circle cx="${x}" cy="${y}" r="7" fill="#e8f2ff" stroke="#3d9bff" stroke-width="2.5"/>`;
+        ? `<circle cx="${x}" r="6.5" fill="#4d9d59" stroke="#2d6c38" stroke-width="1.5"/>`
+        : `<circle cx="${x}" r="6" fill="#f3dfbf" stroke="#a8754e" stroke-width="1.5"/>`;
     }).join('');
   };
   strip.hide = function () { if (strip.g) strip.g.remove(); strip.g = null; strip.slots = []; strip.on = false; };

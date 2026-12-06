@@ -24,7 +24,8 @@
   const loader = new T.TextureLoader();
   CH.texture = function (name) {
     if (!texCache[name]) {
-      const t = loader.load('assets/chars/' + name + '.png', tx => { tx.userData.ready = true; (tx.userData.onReady || []).forEach(f => f(tx)); tx.userData.onReady = []; });
+      const file = name === 'grumble' ? 'grumble.webp' : name + '.png';
+      const t = loader.load('assets/chars/' + file, tx => { tx.userData.ready = true; (tx.userData.onReady || []).forEach(f => f(tx)); tx.userData.onReady = []; });
       t.colorSpace = T.SRGBColorSpace;
       t.anisotropy = 8;
       t.userData.keep = true;

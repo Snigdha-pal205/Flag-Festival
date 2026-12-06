@@ -13,7 +13,7 @@ window.FF = window.FF || {};
   FF.layout = function () {
     const iw = window.innerWidth, ih = window.innerHeight;
     const a = iw / Math.max(1, ih);
-    FF.VW = Math.max(1280, Math.round(720 * a));
+    FF.VW = Math.max(FF.introFrame ? 320 : 1280, Math.round(720 * a));
     FF.OX = (FF.VW - 1280) / 2;
     if (FF.svg) {
       FF.svg.setAttribute('viewBox', `${(-FF.OX).toFixed(2)} 0 ${FF.VW} 720`);
