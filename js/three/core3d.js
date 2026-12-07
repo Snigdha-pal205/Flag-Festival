@@ -13,10 +13,11 @@
     const canvas = document.createElement('canvas');
     canvas.id = 'gl';
     document.getElementById('wrap').insertBefore(canvas, FF.svg);
-    // Keep the edges of small flags and map pieces smooth even at the adaptive pixel-ratio floor.
+    // Multisampling smooths thin flag and map edges at the display resolution.
     const r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    // phones have very dense screens: 1.5× is sharp enough and far lighter to draw (less lag)
-    r.setPixelRatio(Math.min(touchDevice ? 1.5 : 2, window.devicePixelRatio || 1));
+    // Keep the supplied artwork crisp on retina displays. Loading, shader compilation
+    // and tab switches must never permanently turn the game into a 1× render.
+    r.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
     r.outputColorSpace = T.SRGBColorSpace;
     r.toneMapping = T.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -33,37 +34,31 @@
     F3.hudUpdaters = new Set();
     resize();
     FF.onLayout.add(resize);
-    FF.addTick((dt, t) => F3.frame(dt, t));
+    FF.addRender((dt, t) => F3.frame(dt, t));
   };
   /* the canvas fills the screen: same height as the 1280×720 stage, wider on wide phones */
   function resize() {
     const s = Math.min(window.innerWidth / FF.VW, window.innerHeight / 720);
     const w = Math.round(FF.VW * s), h = Math.round(720 * s);
+    const gl = F3.r.getContext();
+    const limit = Math.min(F3.r.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+    const ratio = Math.min(3, window.devicePixelRatio || 1, limit / Math.max(1, w), limit / Math.max(1, h));
+    if (F3.r.getPixelRatio() !== ratio) F3.r.setPixelRatio(ratio);
     F3.r.setSize(w, h, false);
     const c = F3.r.domElement;
     c.style.width = w + 'px'; c.style.height = h + 'px';
     F3.hudCam.left = -FF.OX; F3.hudCam.right = 1280 + FF.OX; F3.hudCam.updateProjectionMatrix();
     if (F3.active) F3.active.fit();
   }
-  /* Automatic quality: if this device can't keep up (frames slower than ~45 fps for a while),
-     draw a little less sharply, then without shadows — so the game always runs smoothly. */
-  const perf = { acc: 0, n: 0, level: 0 };
-  function watchSpeed(dt) {
-    if (dt <= 0 || dt > 0.5 || document.hidden) return;        // ignore pauses / tab switches
-    perf.acc += dt; perf.n++;
-    if (perf.n < 90) return;
-    const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0;
-    if (avg > 1 / 45 && perf.level < 3) {
-      perf.level++;
-      const r = F3.r;
-      if (perf.level === 1) r.setPixelRatio(Math.max(1, r.getPixelRatio() * 0.8));
-      if (perf.level === 2) r.setPixelRatio(1);
-      if (perf.level === 3) { r.shadowMap.enabled = false; r.shadowMap.needsUpdate = true; }
-      resize();
-    }
-  }
+  // Diagnose pacing without silently lowering resolution or removing lighting.
+  // Rendering runs after every animation/drag update in the shared engine frame.
+  F3.frameStats = { frames: 0, elapsed: 0, fps: 0, slowFrames: 0 };
   F3.frame = function (dt, t) {
-    watchSpeed(dt);
+    if (document.hidden || F3.warming?.world === F3.active) return;
+    const stats = F3.frameStats;
+    stats.frames++; stats.elapsed += dt;
+    if (dt > 1 / 30) stats.slowFrames++;
+    if (stats.elapsed >= 1) { stats.fps = stats.frames / stats.elapsed; stats.frames = 0; stats.elapsed = 0; }
     const r = F3.r;
     r.autoClear = true;
     const w = F3.active;
@@ -74,7 +69,28 @@
     r.autoClear = false;
     r.clearDepth();
     F3.hudUpdaters.forEach(fn => { try { fn(dt, t); } catch (e) { console.error(e); } });
-    r.render(F3.hud, F3.hudCam);
+    // Most gameplay pages have no companion HUD. Avoid a second empty scene pass.
+    if (F3.hud.children.some(child => child.visible && !child.isLight)) r.render(F3.hud, F3.hudCam);
+  };
+
+  // Call while the transition covers the screen: complete program compilation
+  // and the first geometry/shadow upload before revealing the next activity.
+  F3.warmup = async function (world = F3.active) {
+    if (!world || !F3.r) return;
+    const r = F3.r, marker = { world };
+    F3.warming = marker;
+    try {
+      // Three r158's compileAsync polls material program handles after a scene
+      // may have been disposed. Compile synchronously under the covered transition
+      // instead: no deferred poll can read a deleted program on a later activity.
+      r.compile(world.scene, world.camera);
+      // An abandoned transition may have disposed the world while shaders compiled.
+      if (F3.active !== world) return;
+      r.autoClear = true;
+      r.render(world.scene, world.camera);
+    } finally {
+      if (F3.warming === marker) F3.warming = null;
+    }
   };
 
   /* ---------- environment map for the glossy look ---------- */
@@ -166,7 +182,7 @@
     draw(ctx, w, h);
     const t = new T.CanvasTexture(c);
     t.colorSpace = T.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = Math.min(8, F3.r?.capabilities.getMaxAnisotropy() || 4);
     return t;
   };
   /* Background measurements are in original artwork pixels. */

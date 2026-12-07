@@ -33,9 +33,9 @@ AWS references: [index document](https://docs.aws.amazon.com/AmazonS3/latest/use
 
 ## Loading behaviour
 
-The loader waits for decoded UI textures, gameplay backgrounds, cloud animation frames, globe/mystery artwork, local fonts, Sparky's complete rig/painted atlases, and the next round's three flag pictures/textures. The invitation recording and mouth cues download during loading; audio decoding happens after the first permitted sound gesture. Character atlases load concurrently. A round is selected and prepared while the loader is visible, rather than starting downloads when its map opens.
+The loader waits for decoded UI textures, gameplay backgrounds, cloud animation frames, globe/mystery artwork, local fonts, Sparky's complete rig/painted atlases, and the next round's three flag pictures/textures. Voice-over is disabled for this release, including recorded invitation downloads and speech synthesis; music and sound effects remain available. Character atlases load concurrently. A round is selected and prepared while the loader is visible, rather than starting downloads when its map opens.
 
-World data is loaded once. Texture/image caches persist between activities. Starting a new round prepares its flags before the map appears. Debug scene changes use the same readiness barrier. The loading bar reports resource preparation and retains the selected three countries throughout the session. Downloads still require time on a first visit; this is spent behind the loader instead of showing missing artwork inside a scene. Actual timing depends on connection and hardware.
+World data is loaded once. Bounded texture/contour caches reuse artwork between activities without retaining every full-resolution flag indefinitely. Starting a new round prepares its flags before the map appears. Debug scene changes use the same readiness barrier. The loading bar reports resource preparation and retains the selected three countries throughout the session. Downloads still require time on a first visit; this is spent behind the loader instead of showing missing artwork inside a scene. Actual timing depends on connection and hardware.
 
 Validation commands:
 
@@ -44,4 +44,10 @@ node scripts/playtest-assets-ready.cjs
 FF_GAME_URL=http://127.0.0.1:8081/ FF_REGION=europe FF_COUNTRIES=united-kingdom,france,germany node scripts/playtest-set.cjs
 ```
 
-The readiness audit clears browser cache, simulates network latency, checks decoded resources, rejects missing/external/nested asset requests, and checks for image downloads starting after the loader. Both scripts use an isolated Chrome CDP session on port 9805. The full-set test traverses the opening, map, sorting, all twelve activities and three final flag rounds; speech is stubbed in that integration test.
+The readiness audit clears browser cache, simulates network latency, checks decoded resources, rejects missing/external/nested asset requests, and checks for image downloads starting after the loader. Both scripts use an isolated Chrome CDP session on port 9805. The full-set test traverses the opening, map, sorting, all twelve activities and three final flag rounds; voice-over is disabled in this release.
+
+## Rendering quality
+
+Source and production use the same renderer and artwork. Native display resolution is retained up to DPR 3, bounded by GPU dimensions, with MSAA, shadows and anisotropic texture filtering. Slow loading frames do not lower the resolution. Complete worldwide flags use their original SVGs at 1536px; interactive PNG colour masks are generated losslessly at 1280px. Paint and Build guides follow their actual alpha contours. Paint hint pulses use an opacity overlay instead of reuploading the full flag every frame. Shaders and first geometry uploads are prepared beneath the screen transition.
+
+Run `node scripts/playtest-voice-off.cjs`, `node scripts/playtest-quality.cjs`, and `FF_ALL_FLAGS=1 node scripts/playtest-flag-quality.cjs` for voice, retina/activity, and worldwide outline/hit tests. Browser checks require the isolated CDP browser on port 9805. Set `FF_GAME_URL=http://127.0.0.1:8081/` to test the production artifact.

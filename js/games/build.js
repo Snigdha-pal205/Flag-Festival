@@ -152,14 +152,42 @@
     showGuides() {
       if (this._guides) return;
       this._guides = true;
-      this.fd.parts.forEach(p => {
+      const masks = this.fd.parts.filter(p => p.shape.mask);
+      if (masks.length) {
+        const tex = F3.canvasTex(1536, Math.round(1536 * this.fd.h / this.fd.w), (ctx, width, height) => {
+          ctx.scale(width / this.fd.w, height / this.fd.h);
+          masks.forEach(p => F3.flags.pictureOutline(ctx, p, '#60718c', 1.1));
+        });
+        const guide = new T.Mesh(new T.PlaneGeometry(this.W, this.H), F3.ownMat(new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })));
+        guide.position.set(this.BL.x + this.W / 2, this.BL.y + this.H / 2, .015);
+        this.guides.add(guide);
+      }
+      this.fd.parts.filter(p => !p.shape.mask).forEach(p => {
         const pts = this.outlinePts(p.shape).map(q => new T.Vector3(this.BL.x + q.x * this.s, this.BL.y + q.y * this.s, 0.0));
         const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts.concat([pts[0]])), F3.ownMat(new T.LineDashedMaterial({ color: '#9a8f80', dashSize: 0.08, gapSize: 0.06 })));
         ln.computeLineDistances(); this.guides.add(ln);
       });
     }
+    clearGlow() {
+      if (!this._glow) return;
+      const m = this._glow;
+      this.w.scene.remove(m); m.geometry.dispose();
+      m.material.map?.dispose(); m.material.dispose(); this._glow = null;
+    }
     glowTarget(P) {
-      if (this._glow) this.w.scene.remove(this._glow);
+      this.clearGlow();
+      if (P.part.shape.mask) {
+        const tex = F3.canvasTex(1536, Math.round(1536 * this.fd.h / this.fd.w), (ctx, width, height) => {
+          ctx.scale(width / this.fd.w, height / this.fd.h);
+          F3.flags.pictureOutline(ctx, P.part, '#ffb21f', 3);
+        });
+        const mat = F3.ownMat(new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+        const m = new T.Mesh(new T.PlaneGeometry(this.W, this.H), mat);
+        m.position.set(this.BL.x + this.W / 2, this.BL.y + this.H / 2, .04);
+        this.w.scene.add(m); this._glow = m;
+        const stop = this.w.onUpdate((dt, t) => { mat.opacity = .65 + Math.sin(t * 7) * .3; if (!m.parent) stop(); });
+        return;
+      }
       const pts = this.outlinePts(P.part.shape).map(q => new T.Vector3(this.BL.x + q.x * this.s, this.BL.y + q.y * this.s, 0.05));
       const mat = F3.ownMat(new T.MeshStandardMaterial({ color: '#ffe08a', emissive: '#ffb21f', emissiveIntensity: 0.8 }));
       const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true, 'catmullrom', 0.05), 160, 0.035, 6, true), mat);
@@ -197,7 +225,7 @@
     snap(P) {
       P.placed = true;
       this.placed.add(P.part.id);
-      if (this._glow) { this.w.scene.remove(this._glow); this._glow = null; }
+      this.clearGlow();
       const p0 = P.g.position.clone(), s0 = P.g.scale.x;
       this.tween(0.18, kk => { P.g.position.lerpVectors(p0, P.target, kk); P.g.scale.setScalar(FF.lerp(s0, this.s, kk)); P.g.rotation.set(0, 0, 0); }).then(() => {
         FF.audio.sfx('stitch');

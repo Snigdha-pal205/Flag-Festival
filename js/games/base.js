@@ -180,6 +180,18 @@
   FF.paintPot = function (w, hex) {
     const g = new T.Group();
     const mat=F3.ownMat(new T.MeshBasicMaterial({map:FF.pngArt.texture('paint-pot',512,512),color:hex,transparent:true,alphaTest:.08,side:T.DoubleSide,toneMapped:false}));
+    // Multiplying the white PNG by pure black erases every painted highlight.
+    // Retain the original gloss so dark jars still read as rounded objects.
+    mat.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        #ifdef USE_MAP
+          float gloss = smoothstep(0.78, 0.99, max(sampledDiffuseColor.r, max(sampledDiffuseColor.g, sampledDiffuseColor.b)));
+          diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.012) * sampledDiffuseColor.rgb);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75), gloss * 0.32);
+        #endif
+      `);
+    };
     const paint=F3.mesh(new T.PlaneGeometry(1.08,1.13),mat,0,.565,0,1,1,1,g);
     paint.quaternion.copy(w.camera.quaternion);
     g.userData.paint = paint;

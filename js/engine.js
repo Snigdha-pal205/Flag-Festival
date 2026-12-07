@@ -177,17 +177,19 @@ window.FF = window.FF || {};
   FF.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* ---------- ticker ---------- */
-  const ticks = new Set();
+  const ticks = new Set(), renders = new Set();
   let lastT = performance.now();
   FF.now = 0;
   function loop(t) {
     const dt = Math.min(0.05, (t - lastT) / 1000);
     lastT = t; FF.now = t / 1000;
     ticks.forEach(fn => { try { fn(dt, FF.now); } catch (e) { console.error(e); ticks.delete(fn); } });
+    renders.forEach(fn => { try { fn(dt, FF.now); } catch (e) { console.error(e); } });
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
   FF.addTick = fn => { ticks.add(fn); return () => ticks.delete(fn); };
+  FF.addRender = fn => { renders.add(fn); return () => renders.delete(fn); };
 
   /* Global (scene-independent) tween */
   FF.tween = function (dur, fn, ease, owner) {

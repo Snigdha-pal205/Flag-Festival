@@ -7,6 +7,8 @@
   let ctx = null, master, sfxBus, musicBus, noiseBuf = null;
   let musicOn = true;
   A.ready = false;
+  // Voice-over is paused for this release; sound effects and music remain enabled.
+  A.voiceEnabled = false;
 
   A.init = function () {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -25,9 +27,11 @@
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
     if (ctx.state === 'suspended') ctx.resume();
     A.ready = true;
-    pickVoice();
-    // a silent utterance unlocks speech on iOS Safari
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* no speech */ }
+    if (A.voiceEnabled) {
+      pickVoice();
+      // Only unlock speech when voice-over is enabled.
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* no speech */ }
+    }
   };
 
   A.unlock = async function () {
@@ -276,6 +280,7 @@
   let currentRecording = null;
   const voiceFiles=new Map();
   A.prefetchVoice=function(key){
+    if (!A.voiceEnabled) return Promise.resolve(null);
     const file=FF.C.voiceFiles?.[key];if(!file)return Promise.resolve(null);
     if(!voiceFiles.has(file))voiceFiles.set(file,Promise.all([
       key==='puzzleOpening'?fetch(FF.asset('assets/audio/puzzle-invitation.json')).then(r=>{if(!r.ok)throw Error('Mouth cues unavailable');return r.json();}).then(d=>voiceCues.set(file,d.mouthCues)):null,
@@ -284,6 +289,7 @@
     return voiceFiles.get(file);
   };
   A.preloadVoice=function(key){
+    if (!A.voiceEnabled) return Promise.resolve(null);
     const file=FF.C.voiceFiles?.[key];if(!file)return;
     if(!ctx)return A.prefetchVoice(key);
     if(!voiceBuffers.has(file))voiceBuffers.set(file,A.prefetchVoice(key).then(bytes=>ctx.decodeAudioData(bytes.slice(0))));
@@ -295,6 +301,7 @@
   };
   /* who: 'pip' | 'grumble' | 'friend' */
   A.say = function (text, o) {
+    if (!A.voiceEnabled) { A.stopVoice(); return Promise.resolve(); }
     o = o || {};
     return new Promise(resolve => {
       let done = false;

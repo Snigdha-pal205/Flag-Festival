@@ -139,7 +139,7 @@ Flag Festival is a **static, single-page web app**. A 3D world (Three.js / WebGL
 | `js/debug.js` | Scene and country selection for playtesting. |
 | `js/ui.js`, `js/audio.js` | HUD, hints, buttons, sound effects and spoken instructions. |
 
-Country data and shared artwork load behind the title screen. The next round is selected and its flag pictures/textures are prepared before gameplay begins. The game uses lighter rendering settings on phones and can reduce drawing quality when frame rates fall.
+Country data and shared artwork load behind the title screen. The next round is selected and its flag pictures/textures are prepared before gameplay begins. Rendering retains native display resolution up to DPR 3 (within GPU limits), with antialiasing and shadows. Brief loading slowdowns never permanently reduce image quality. Voice-over is paused; music and sound effects remain enabled.
 
 ## Privacy
 

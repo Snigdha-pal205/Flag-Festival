@@ -191,7 +191,7 @@
       FF.say('paintIntro', this.ctx, { hold: 600 });
 
       // the paintable cloth
-      const cv = FL().canvas(this.flagId, 1024);
+      const cv = FL().canvas(this.flagId, 1536);
       this.cv = cv;
       this.repaint();
       const tex = new T.CanvasTexture(cv.c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
@@ -246,12 +246,31 @@
         glow: () => { const a = this.nextArea(); if (a) { this.glowArea = a; const pot = this.pots.find(q => q.colour === a.colour); if (pot) pot.wig = 1; } },
         show: () => { const a = this.nextArea(); if (!a) return; const pot = this.pots.find(q => q.colour === a.colour); if (pot) this.showMove(w.toStage(pot.g.position.clone().add(new T.Vector3(0, 0.6, 0))), this.areaStage(a)); }
       });
-      // glowing outline on the hinted area
+      // A static contour shares the waving cloth mesh. Pulse its opacity on the
+      // GPU instead of redrawing/uploading the entire paint canvas every frame.
       w.onUpdate((dt, t) => {
-        if (!this.glowArea || this.glowArea.filled || this.cDone) { if (this._glowOn) { this._glowOn = false; this._glowNow = null; this.repaint(); } return; }
-        this._glowOn = true;
-        this._glowNow = this.glowArea; this._glowK = 0.5 + Math.sin(t * 7) * 0.5;
-        this.repaint();
+        const area = this.glowArea && !this.glowArea.filled && !this.cDone ? this.glowArea : null;
+        if (area !== this._hintArea) {
+          this._hintArea = area;
+          if (this._hintMesh) {
+            flag.cloth.remove(this._hintMesh);
+            this._hintMesh.material.map.dispose(); this._hintMesh.material.dispose(); this._hintMesh = null;
+          }
+          if (area) {
+            const tex = F3.canvasTex(1536, Math.round(1536 * fd.h / fd.w), (ctx, width, height) => {
+              ctx.scale(width / fd.w, height / fd.h);
+              ctx.strokeStyle = '#ffb21f'; ctx.lineWidth = 3.2; ctx.lineJoin = 'round';
+              area.parts.forEach(part => {
+                if (part.shape.mask) FL().pictureOutline(ctx, part, '#ffb21f', 3.2);
+                else ctx.stroke(FL().path(part.shape));
+              });
+            });
+            const mat = F3.ownMat(new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide}));
+            this._hintMesh = new T.Mesh(flag.cloth.geometry,mat);this._hintMesh.position.z=.008;
+            flag.cloth.add(this._hintMesh);
+          }
+        }
+        if (this._hintMesh) this._hintMesh.material.opacity = .55 + Math.sin(t * 7) * .35;
       });
     }
     /* The flag is always redrawn from scratch, bottom part first (stripes → circle →
@@ -312,27 +331,35 @@
         ctx.lineWidth = isGlow ? 6 : 2.6;
         ctx.stroke(FL().path(p.shape));
       });
-      ctx.strokeStyle = '#2a1f3d'; ctx.lineWidth = 4;
-      const op = FL().outlinePath(fd);
-      if (op) ctx.stroke(op); else ctx.strokeRect(1, 1, fd.w - 2, fd.h - 2);
       ctx.restore();
       // Picture emblems sit above guides, so a region boundary cannot cut the dragon.
       fd.parts.filter(part => FL().isPic(part.shape)).forEach(part => {
         const f = this.paint.get(part);
-        FL().drawPart(ctx, part, f?.under || UNPAINTED_INK, { line: '#40516b' });
+        FL().drawPart(ctx, part, f?.under || (part.shape.mask ? BLANK : UNPAINTED_INK));
+        const isGlow = glowArea && glowArea.parts.includes(part);
+        if (part.shape.mask) FL().pictureOutline(ctx, part, isGlow ? '#ffb21f' : '#40516b', isGlow ? 3.2 : 1.0);
         if (!f) return;
         ctx.save();
         ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(0.5, f.r), 0, Math.PI * 2); ctx.clip();
-        FL().drawPart(ctx, part, f.hex, { line: '#40516b' });
+        FL().drawPart(ctx, part, f.hex);
+        if (part.shape.mask && f.r < f.R) FL().pictureOutline(ctx, part, '#40516b', 1.0);
         ctx.restore();
       });
+      // Mask-backed flags span the whole cloth. Draw the edge last so opaque
+      // colour parts cannot cover the border, especially on white flags.
+      ctx.save(); ctx.strokeStyle = '#2a1f3d'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+      const op = FL().outlinePath(fd);
+      if (op) ctx.stroke(op); else ctx.strokeRect(1.1, 1.1, fd.w - 2.2, fd.h - 2.2);
+      ctx.restore();
       if (this.tex) this.tex.needsUpdate = true;
     }
     nextArea() { return this.areas.find(a => !a.filled); }
     areaStage(a) {
       const b = FF.flags.shapeBox(a.parts[0].shape);
+      const sh = a.parts[0].shape;
+      const point = sh.mask ? FL().pictureAnchor(sh) : {x:b.x+b.w/2,y:b.y+b.h/2};
       const f = this.cflag;
-      const v = new T.Vector3((b.x + b.w / 2) / this.fd.w * f.W, -(b.y + b.h / 2) / this.fd.h * f.H, 0);
+      const v = new T.Vector3(point.x / this.fd.w * f.W, -point.y / this.fd.h * f.H, 0);
       return this.w.toStage(f.cloth.localToWorld(v));
     }
     selectPot(p) {
@@ -350,7 +377,7 @@
       const areaOf = p => this.areas.find(a => a.parts.includes(p));
       // the part really under the finger (topmost first)
       let exact = null;
-      for (let i = parts.length - 1; i >= 0; i--) if (hc.isPointInPath(FL().path(parts[i].shape), x, y)) { exact = parts[i]; break; }
+      for (let i = parts.length - 1; i >= 0; i--) if (parts[i].shape.mask ? FL().pictureContains(parts[i].shape, x, y) : hc.isPointInPath(FL().path(parts[i].shape), x, y)) { exact = parts[i]; break; }
       // small crescents/stars get a little extra room — but only while they're still unpainted
       if (!exact || !(exact.area || exact.shape.t === 'star' || exact.shape.t === 'crescent')) {
         hc.lineWidth = 14;
@@ -383,6 +410,7 @@
       area.filled = right;
       if (this.glowArea === area && right) this.glowArea = null;
       FF.audio.sfx('splosh');
+      const expanding = [];
       area.parts.forEach(part => {
         const b = FF.flags.shapeBox(part.shape);
         const R = Math.max(...[[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(c => Math.hypot(c[0] - qx, c[1] - qy))) + 6;
@@ -390,8 +418,10 @@
         // the right colour is the flag's exact colour; a wrong one is the jar's colour
         const paint = { x: qx, y: qy, r: 0, R, hex: right ? part.hex : pot.hex, under: prev && prev.r >= prev.R ? prev.hex : null };
         this.paint.set(part, paint);
-        this.tween(0.5, kk => { paint.r = R * kk; this.repaint(); }, FF.ease.out);
+        expanding.push(paint);
       });
+      // One upload per animation frame, even when a colour spans many parts.
+      this.tween(0.5, kk => { expanding.forEach(paint => { paint.r = paint.R * kk; }); this.repaint(); }, FF.ease.out);
       F3.burst(this.w, this.cflag.cloth.localToWorld(new T.Vector3(qx / this.fd.w * this.cflag.W, -qy / this.fd.h * this.cflag.H, 0.2)), area.hex.toUpperCase() === '#FFFFFF' ? ['#ffffff', '#e8f6ff'] : area.hex, 12, 2.2);
       this.setProgress();
       if (this.friend && right) { this.friend.play('celebrate'); this.friend.sound(); }

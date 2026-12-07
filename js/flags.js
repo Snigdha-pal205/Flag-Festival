@@ -75,14 +75,18 @@
     if (!F.pics[src]) { const im = new Image(); im.src = FF.asset(src); F.pics[src] = im; }
     return F.pics[src];
   };
-  F.preloadPictures = function (ids) {
+  F.preloadPictures = async function (ids) {
     const jobs = [];
-    (ids?ids.map(id=>F.data(id)):FF.C.countries.map(c=>F.data(c.flag))).forEach(fd => fd.parts.forEach(p => {
+    (ids?ids.map(id=>F.data(id)):FF.C.countries.map(c=>F.data(c.flag))).forEach(fd => {
+      if (fd.source) jobs.push(F.pic(fd.source).decode());
+      fd.parts.forEach(p => {
       if (p.shape.t !== 'picture') return;
       const im = F.pic(p.shape.src);
       jobs.push(im.decode());
-    }));
-    return Promise.all(jobs);
+      });
+    });
+    await Promise.all(jobs);
+    if (FF.three?.flags?.warmPictures) await FF.three.flags.warmPictures(ids || FF.C.countries.map(c => c.flag));
   };
   /* outline of a non-rectangular flag (Nepal) as a path */
   F.outlineD = fd => fd.outline ? 'M' + fd.outline.map(p => p.join(' ')).join('L') + 'Z' : null;
@@ -141,7 +145,8 @@
   F.markup = function (id, mode) {
     const fd = F.data(id);
     let s = '';
-    fd.parts.forEach(p => { s += F.shapeMarkup(p.shape, mode === 'grey' ? F.GREY : p.hex); });
+    if (fd.source && mode !== 'grey') s = `<image href="${FF.asset(fd.source)}" width="${fd.w}" height="${fd.h}" preserveAspectRatio="none"/>`;
+    else fd.parts.forEach(p => { s += F.shapeMarkup(p.shape, mode === 'grey' ? F.GREY : p.hex); });
     if (mode === 'grey') s += `<rect width="${fd.w}" height="${fd.h}" fill="url(#pat-rain)"/>`;
     const od = F.outlineD(fd);
     if (od) {                                   // a flag that isn't a rectangle (Nepal): clip to its shape

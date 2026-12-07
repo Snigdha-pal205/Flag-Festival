@@ -40,6 +40,7 @@
       FF.pip.clearBubble(); FF.pip.spot = null; FF.audio.stopVoice();
       if (!(scene instanceof FF.story.Opening)) FF.pip.hide();
       FF.show(scene);
+      return FF.three.warmup(scene.w);
     };   // each screen sets its own bubble spot
     if (wipe === false || !FF.current) doIt();
     else FF.ui.wipe(doIt);

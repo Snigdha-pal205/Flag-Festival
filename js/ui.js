@@ -288,8 +288,8 @@
       this.char.talking = false;
       this.char.speechClock = null;
       let p;
-      if (o.noVoice) {
-        if (this.visible) this.char.speak(text);
+      if (o.noVoice || !FF.audio.voiceEnabled) {
+        if (this.visible && FF.audio.voiceEnabled) this.char.speak(text);
         p = new Promise(resolve => setTimeout(resolve, o.visualDuration || 0));
       } else {
         p = FF.audio.say(text, { who: o.who || 'pip', key: o.key, acting: o.acting,
@@ -386,8 +386,8 @@
       const R = Math.hypot(640 + FF.OX, 360) + 40;
       set(R);
       FF.audio.sfx('whoosh');
-      FF.tween(0.38, k => set(R * (1 - k)), FF.ease.in).then(() => {
-        try { middle && middle(); } catch (e) { console.error(e); }
+      FF.tween(0.38, k => set(R * (1 - k)), FF.ease.in).then(async () => {
+        try { if (middle) await middle(); } catch (e) { console.error(e); }
         setTimeout(() => {
           FF.tween(0.45, k => set(R * k), FF.ease.out).then(() => { g.remove(); resolve(); });
         }, 160);

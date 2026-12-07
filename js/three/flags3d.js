@@ -44,23 +44,109 @@
   FL.isPic = sh => sh.t === 'eagle' || sh.t === 'emblem' || sh.t === 'picture';     // drawn as one sticker picture
   /* a picture part in its own colours, or tinted with another colour (grey before painting,
      or the colour a child painted it) — the artwork's lines stay visible */
-  const tints = {};
+  // Keep transient paint/guide canvases bounded when playing many countries.
+  const tints = new Map();
+  function cacheCanvas(cache, key, value) {
+    cache.delete(key); cache.set(key, value);
+    let pixels = 0;
+    for (const entry of cache.values()) { const c = entry.c || entry; pixels += c.width * c.height; }
+    while (pixels > 12 * 1024 * 1024 && cache.size > 1) {
+      const oldest = cache.keys().next().value, entry = cache.get(oldest), c = entry.c || entry;
+      pixels -= c.width * c.height; cache.delete(oldest);
+    }
+  }
   function drawPicture(ctx, part, fill) {
     const sh = part.shape, im = FF.flags.pic(sh.src);
     if (!(im.complete && im.naturalWidth)) return;
     if (!fill || fill.toUpperCase() === part.hex.toUpperCase()) { ctx.drawImage(im, sh.x, sh.y, sh.w, sh.h); return; }
     const k = sh.src + fill;
-    if (!tints[k]) {
+    if (!tints.has(k)) {
       const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
       const x = c.getContext('2d');
       x.drawImage(im, 0, 0);
       x.globalCompositeOperation = 'source-in'; x.fillStyle = fill; x.fillRect(0, 0, c.width, c.height);
       if(!sh.mask){x.globalCompositeOperation = 'multiply'; x.drawImage(im, 0, 0);}
       x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
-      tints[k] = c;
+      cacheCanvas(tints, k, c);
     }
-    ctx.drawImage(tints[k], sh.x, sh.y, sh.w, sh.h);
+    ctx.drawImage(tints.get(k), sh.x, sh.y, sh.w, sh.h);
   }
+  // Derive guides from the actual PNG alpha, rather than the low-resolution
+  // interaction polygons. Complex emblems and diagonal stripes keep their shape.
+  const contours = new Map(), alphaPixels = new Map();
+  FL.pictureOutline = function(ctx, part, colour, width) {
+    const sh = part.shape, im = FF.flags.pic(sh.src);
+    if (!im.complete || !im.naturalWidth) return;
+    const radius = Math.max(1, width * im.naturalWidth / sh.w / 2);
+    const key = sh.src + ':' + colour + ':' + radius.toFixed(2);
+    let entry = contours.get(key);
+    if (!entry) {
+      const pad = Math.ceil(radius + 2), c = document.createElement('canvas');
+      c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2;
+      const x = c.getContext('2d');
+      for (let n = 0; n < 16; n++) {
+        const a = n * Math.PI / 8;
+        x.drawImage(im, pad + Math.cos(a) * radius, pad + Math.sin(a) * radius);
+      }
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = colour; x.fillRect(0, 0, c.width, c.height);
+      x.globalCompositeOperation = 'destination-out'; x.drawImage(im, pad, pad);
+      entry = { c, pad }; cacheCanvas(contours, key, entry);
+    }
+    const px = sh.w / im.naturalWidth, py = sh.h / im.naturalHeight;
+    ctx.drawImage(entry.c, sh.x - entry.pad * px, sh.y - entry.pad * py,
+      entry.c.width * px, entry.c.height * py);
+  };
+  FL.warmPictures = async function(ids) {
+    const scratch = document.createElement('canvas').getContext('2d');
+    for (const id of ids) {
+      for (const part of data(id).parts.filter(p => p.shape.mask)) {
+        for (const [colour, width] of [['#40516b', 1], ['#ffb21f', 3.2], ['#60718c', 1.1], ['#ffb21f', 3]])
+          FL.pictureOutline(scratch, part, colour, width);
+        FL.pictureContains(part.shape, part.shape.x, part.shape.y);
+      }
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+  };
+  FL.pictureContains = function(sh, x, y) {
+    const im = FF.flags.pic(sh.src);
+    if (!im.complete || !im.naturalWidth) return false;
+    const u = Math.floor((x - sh.x) / sh.w * im.naturalWidth), v = Math.floor((y - sh.y) / sh.h * im.naturalHeight);
+    if (u < 0 || v < 0 || u >= im.naturalWidth || v >= im.naturalHeight) return false;
+    if (!alphaPixels.has(im)) {
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const cx = c.getContext('2d', {willReadFrequently:true}); cx.drawImage(im, 0, 0);
+      const rgba = cx.getImageData(0, 0, c.width, c.height).data, alpha = new Uint8Array(c.width * c.height);
+      for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
+      alphaPixels.set(im, alpha);
+      let bytes = [...alphaPixels.values()].reduce((n, a) => n + a.length, 0);
+      while (bytes > 12 * 1024 * 1024 && alphaPixels.size > 1) {
+        const oldest = alphaPixels.keys().next().value;
+        bytes -= alphaPixels.get(oldest).length; alphaPixels.delete(oldest);
+      }
+    }
+    return alphaPixels.get(im)[v * im.naturalWidth + u] > 32;
+  };
+  const pictureAnchors = new WeakMap();
+  // A bounding-box centre can fall inside an emblem hole or between separate
+  // stripes. Point the child's hint at actual opaque artwork instead.
+  FL.pictureAnchor = function(sh) {
+    if (pictureAnchors.has(sh)) return pictureAnchors.get(sh);
+    const im = FF.flags.pic(sh.src), centre = {x:sh.x+sh.w/2,y:sh.y+sh.h/2};
+    FL.pictureContains(sh, centre.x, centre.y);
+    const alpha = alphaPixels.get(im);
+    if (!alpha) return centre;
+    const w=im.naturalWidth,h=im.naturalHeight,step=Math.max(1,Math.floor(Math.min(w,h)/64));
+    let best=-1,score=Infinity;
+    for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+      const i=y*w+x;if(alpha[i]<224)continue;
+      const edge=x<2||y<2||x>=w-2||y>=h-2||alpha[i-2]<224||alpha[i+2]<224||alpha[i-2*w]<224||alpha[i+2*w]<224;
+      const distance=((x-w/2)/w)**2+((y-h/2)/h)**2+(edge?2:0);
+      if(distance<score){score=distance;best=i;}
+    }
+    if(best<0)best=alpha.findIndex(a=>a>32);
+    const point=best<0?centre:{x:sh.x+((best%w)+.5)/w*sh.w,y:sh.y+(Math.floor(best/w)+.5)/h*sh.h};
+    pictureAnchors.set(sh,point);return point;
+  };
   FL.outlinePath = fd => fd.outline ? new Path2D(FF.flags.outlineD(fd)) : null;
   FL.path = function (sh) { // Path2D in flag units (hit tests + clipping)
     const p = new Path2D();
@@ -134,6 +220,8 @@
       ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#6f6a80'; ctx.lineWidth = 2; ctx.lineCap = 'round';
       for (let i = 0; i < 60; i++) { const x = (i * 37) % fd.w, y = (i * 53) % fd.h; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 9); ctx.stroke(); }
       ctx.restore();
+    } else if (fd.source && FF.flags.pic(fd.source).complete && FF.flags.pic(fd.source).naturalWidth) {
+      ctx.drawImage(FF.flags.pic(fd.source), 0, 0, fd.w, fd.h);
     } else fd.parts.forEach(p => FL.drawPart(ctx, p, p.hex));
     FL.clothFinish(ctx, fd.w, fd.h);
     if (op) { ctx.restore(); ctx.save(); ctx.strokeStyle = '#3B2A20'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(op); ctx.restore(); }
@@ -147,18 +235,28 @@
     ctx.scale(W / fd.w, H / fd.h);
     return { c, ctx, W, H };
   };
-  const cache = {};
+  const cache = new Map();
   FL.tex = function (id, mode) {
     mode = mode || 'full';
     const k = id + ':' + mode;
-    if (!cache[k]) {
-      const { c, ctx } = FL.canvas(id, 1024);
+    if (!cache.has(k)) {
+      const { c, ctx } = FL.canvas(id, 1536);
       FL.draw(ctx, id, mode);
       const t = new T.CanvasTexture(c);
       t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
-      cache[k] = t;
+      cache.set(k, t);
+      // Texture canvases retain full resolution, while old rounds can be released.
+      const inUse = new Set();
+      F3.active?.scene?.traverse(o => {
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m?.map) inUse.add(m.map); });
+      });
+      for (const [oldKey, oldTexture] of cache) {
+        if (cache.size <= 12) break;
+        if (oldKey !== k && !inUse.has(oldTexture)) { oldTexture.dispose(); cache.delete(oldKey); }
+      }
     }
-    return cache[k];
+    const result = cache.get(k); cache.delete(k); cache.set(k, result);
+    return result;
   };
 
   /* ---------- a cloth flag that waves ---------- */
@@ -215,9 +313,8 @@
         a[i] = b[i] - Math.abs(Math.sin(ph)) * amp * 0.1 * u;
       }
       pos.needsUpdate = true;
-      // the light on the folds only needs refreshing every other frame (half the work)
-      this._n = (this._n || 0) + 1;
-      if (this._n % 2 === 0 || this._still) this.cloth.geometry.computeVertexNormals();
+      // Refresh the small cloth mesh with its positions so highlights move smoothly.
+      this.cloth.geometry.computeVertexNormals();
     }
   }
   FL.Flag3D = Flag3D;
@@ -286,7 +383,7 @@
       m.position.z = 2; m.castShadow = true;
       g.add(m);
     } else if (part.shape.t === 'picture') {          // real artwork (Bhutan's dragon): a glossy sticker
-      const sh = part.shape, SW = 512, SH = Math.round(SW * sh.h / sh.w);
+      const sh = part.shape, im = FF.flags.pic(sh.src), SW = Math.min(1536, Math.max(512, im.naturalWidth || 512)), SH = Math.round(SW * sh.h / sh.w);
       const tex = F3.canvasTex(SW, SH, (ctx) => { ctx.scale(SW / sh.w, SH / sh.h); ctx.translate(-sh.x, -sh.y); FL.drawPart(ctx, part, part.hex); });
       const m = new T.Mesh(new T.PlaneGeometry(sh.w, sh.h), F3.ownMat(new T.MeshPhysicalMaterial({ map: tex, transparent: true, alphaTest: 0.3, roughness: 0.3, metalness: 0.05, clearcoat: 1, side: T.DoubleSide })));
       m.position.z = 2; m.castShadow = true;
