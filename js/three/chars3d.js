@@ -25,7 +25,7 @@
   CH.texture = function (name) {
     if (!texCache[name]) {
       const file = name === 'grumble' ? 'grumble.webp' : name + '.png';
-      const t = loader.load('assets/chars/' + file, tx => { tx.userData.ready = true; (tx.userData.onReady || []).forEach(f => f(tx)); tx.userData.onReady = []; });
+      const t = loader.load(FF.asset('assets/chars/' + file), tx => { tx.userData.ready = true; (tx.userData.onReady || []).forEach(f => f(tx)); tx.userData.onReady = []; });
       t.colorSpace = T.SRGBColorSpace;
       t.anisotropy = 8;
       t.userData.keep = true;
@@ -34,7 +34,7 @@
     }
     return texCache[name];
   };
-  CH.preload = function () { ['pip', 'grumble'].forEach(k => CH.texture(ART[k].img)); };   // only the characters still shown
+  CH.preload = function () { return Promise.all(['pip','grumble'].map(k=>FF.assets.texture(CH.texture(ART[k].img)))); };   // only the characters still shown
   let blobTex = null;
   function blob() {
     if (!blobTex) {

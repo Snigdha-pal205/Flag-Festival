@@ -113,6 +113,13 @@
     mk(o.fill || '#ffffff', o.stroke || BROWN, size * 0.16);
     return g;
   };
+  H.countryText = function(parent,text,x,y,width,size){
+    if(text.length*size*.62<=width)return H.text(parent,text,x,y,size);
+    const words=text.split(' ');let lines=[text];
+    if(words.length>1){let score=Infinity;for(let i=1;i<words.length;i++){const pair=[words.slice(0,i).join(' '),words.slice(i).join(' ')],n=Math.max(...pair.map(s=>s.length));if(n<score){score=n;lines=pair;}}}
+    const fs=Math.min(size,width/(Math.max(...lines.map(l=>l.length))*.64));
+    const g=FF.el('g',{},parent);lines.forEach((line,i)=>H.text(g,line,x,y+(i-(lines.length-1)/2)*fs*1.1,fs));return g;
+  };
   /* big candy title: per-letter colours, white rim, brown outline, shine */
   H.title = function (parent, str, x, y, size, o) {
     o = o || {};

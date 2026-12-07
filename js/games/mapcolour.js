@@ -555,7 +555,7 @@
     countryCard(parent, x, y) {
       const W = 236, Hh = 76;
       const card = FF.hud.panel(parent, x, y, W, Hh, { role: 'prompt' });
-      FF.hud.text(card, this.country.name, W / 2, Hh / 2 + 12, this.country.name.length > 9 ? 28 : 34, { fill: '#ffffff', stroke: '#5a3214' });
+      FF.hud.countryText(card,this.country.name,W/2,Hh/2+6,W-28,28);
       return card;
     }
   }

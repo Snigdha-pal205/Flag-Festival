@@ -25,7 +25,7 @@
       const previewClip = FF.el('clipPath', { id: previewId }, preview);
       FF.el('rect', { x: -160, y: 0, width: 320, height: 180, rx: 10 }, previewClip);
       const previewContent = FF.el('g', { 'clip-path': 'url(#'+previewId+')' }, preview);
-      FF.entrance.sprite(previewContent, 'loading-overview-v3', -160, 0, 320, 180);
+      const previewImage=FF.el('image',{x:-160,y:0,width:320,height:180},previewContent);
       const label = FF.el('text', { x: 640, y: 500, 'text-anchor': 'middle',
         'font-size': 21, 'font-weight': 600, class: 'body-font', fill: '#51366e' }, this.layer.top);
       label.textContent = 'Loading… 0%';
@@ -42,7 +42,12 @@
         label.setAttribute('font-size',portrait ? 20 : 21);
       };
       layout(); FF.onLayout.add(layout); this.onCleanup(() => FF.onLayout.delete(layout));
-      const background = FF.entrance.load();
+      const background = FF.entrance.loadingArtwork().then(canvas=>{
+        if(!this.alive)return;
+        FF.entrance.background(world,'loading-world-clean-v2',canvas);
+        previewImage.setAttribute('href',canvas.toDataURL('image/png'));
+        this.loadingCountries=FF.entrance.lastLoadingCountries.slice();
+      });
       let displayed = 0, ready, resourcesReady = false;
       let soundEnabled = FF.audio.isUnlocked(), unlocking = false, resolveSound;
       const soundReady = new Promise(resolve => { resolveSound = resolve; });
@@ -64,7 +69,7 @@
       const progressComplete = new Promise(resolve => { ready = resolve; });
       this.onCleanup(() => ready());
       this.tick(dt => {
-        const target = (FF.Explorer.progress*.5 + FF.entrance.progress*.25 + FF.pngArt.progress*.25)*100;
+        const target = (FF.Explorer.progress*.3 + FF.entrance.progress*.2 + FF.pngArt.progress*.15 + FF.world.progress*.05 + FF.assets.progress*.2 + (FF.assets.roundProgress||0)*.1)*100;
         displayed = Math.min(target,displayed+dt*85);
         bar.set(displayed);
         label.textContent = resourcesReady && !soundEnabled ? 'Tap anywhere to begin' : 'Loading… '+Math.round(displayed)+'%';
@@ -72,7 +77,8 @@
       });
       // A gesture belongs on the loader, so the invitation is actually heard
       // before its response button appears, even on a fresh browser visit.
-      const resources = Promise.all([FF.pip.char.ready,background,FF.pngArt.load(),progressComplete,this.wait(2500)]);
+      FF.app.nextRound=FF.app.prepareRound();
+      const resources = Promise.all([FF.assets.common(),FF.app.nextRound,FF.pip.char.ready,background,FF.pngArt.load(),FF.world.ready,progressComplete,this.wait(2500)]);
       resources.then(() => {
         if (!this.alive) return;
         resourcesReady = true;
@@ -81,7 +87,7 @@
           label.setAttribute('aria-label','Tap anywhere to begin with sound');
         }
       }).catch(() => {});
-      Promise.all([resources,soundReady]).then(async () => {
+      Promise.all([resources,soundReady.then(()=>FF.audio.preloadVoice('puzzleOpening'))]).then(async () => {
         if (!this.alive) return;
         await this.tween(.4,k=>this.root.setAttribute('opacity',1-k),FF.ease.inOut);
         if (this.alive) {

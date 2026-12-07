@@ -13,6 +13,13 @@
       const ids = this.args.countries.map(c => c.id);
       const k = this.k = 0.0105;
       const board = this.board = F3.mapkit.board(w, { x: -1.75, z: 0.55, k, missing: ids, labels: false, glow: false });
+      this.mapView={scale:1,x:board.width/2,y:board.height/2};
+      const clippingBefore=F3.r.localClippingEnabled;F3.r.localClippingEnabled=true;
+      this.onCleanup(()=>{F3.r.localClippingEnabled=clippingBefore;});
+      w.onUpdate(()=>{
+        const v=this.mapView;board.setView(v.scale,v.x,v.y);
+        this.pieces?.forEach(P=>{P.T.copy(board.center(P.cn.id));});
+      });
       FF.story.progress.hide();
       FF.pip.show(84, 704, 1.0);
       FF.pip.spot = { x: 160, bottom: 742, w: 470, tail: 'left' };   // the sea under the board, beside Pip
@@ -33,7 +40,8 @@
         fl.group.rotation.x = -0.85;
         const g = F3.mapkit.piece(w, cn.id, k);
         // Enlarge a piece uniformly while it waits on its stand.
-        const P = { cn, g, stand: ped, flag: fl.group, hs: Math.min(1.75 / (c.bbox.w * k), 1.35 / (c.bbox.h * k), 6), placed: false, sel: false };
+        const P = { cn, g, stand: ped, flag: fl.group, hs: Math.min(1.75 / (c.bbox.w * k), 1.35 / (c.bbox.h * k), FF.geo.world ? 50000 : 6), placed: false, sel: false };
+        P.dragScale=FF.geo.world?Math.max(1.06,.7/(Math.max(c.bbox.w,c.bbox.h)*k)):1.06;
         ped.userData.piece = P;
         P.home = new T.Vector3(4.95, 0.3, z);
         P.T = board.center(cn.id);
@@ -41,6 +49,16 @@
         g.position.copy(P.home); g.scale.setScalar(P.hs);
         g.traverse(o => { if (o.isMesh) o.userData.piece = P; });
         return P;
+      });
+      // Locate microstates/islands without changing their geographic outlines.
+      this.pieces.forEach(P=>{
+        const c=FF.geo.countries[P.cn.id],a=w.toStage(board.toWorld(c.bbox.x,c.bbox.y,.15)),
+          b=w.toStage(board.toWorld(c.bbox.x+c.bbox.w,c.bbox.y+c.bbox.h,.15));
+        if(Math.min(Math.abs(a.x-b.x),Math.abs(a.y-b.y))>=12)return;
+        const g=FF.el('g',{class:'no-hit','data-small-country':P.cn.id,'aria-hidden':'true'},this.layer.top);
+        FF.el('circle',{r:16,fill:'#142c66','fill-opacity':.14,stroke:'#ffe48b','stroke-width':2.5},g);
+        FF.el('circle',{r:3,fill:'#ffe48b'},g);
+        w.onUpdate(()=>{const p=w.toStage(P.T);g.setAttribute('transform',`translate(${p.x} ${p.y})`);g.setAttribute('visibility',P.placed||board.viewScale>1.5?'hidden':'visible');});
       });
       w.onUpdate((dt, t) => this.pieces.forEach((P, i) => {
         if (!this.ready || P.drag || P.placed || P.moving) return;
@@ -61,14 +79,15 @@
           if (P) {
             FF.audio.sfx('pick'); this.hints.reset();
             board.highlight(P.cn.id);
+            this.focusPiece(P);
             const q = w.atY(p.x, p.y, P.g.position.y);
             D = { P, sx: p.x, sy: p.y, moved: false,
-              off: new T.Vector3(P.g.position.x-q.x, 0, P.g.position.z-q.z).multiplyScalar(1.06/P.g.scale.x) };
+              off: new T.Vector3(P.g.position.x-q.x, 0, P.g.position.z-q.z).multiplyScalar(P.dragScale/P.g.scale.x) };
             P.drag = true;
             const s0 = P.g.scale.x, y0 = P.g.position.y;
             this.tween(0.16, kk => {
               if (!P.drag) return; // Release/return animations own the piece after pointer-up.
-              P.g.scale.setScalar(FF.lerp(s0, 1.06, kk));
+              P.g.scale.setScalar(FF.lerp(s0, P.dragScale, kk));
               if (!D?.moved) P.g.position.y = FF.lerp(y0, 1.0, kk);
             });
             return true;
@@ -91,6 +110,7 @@
           const { P, moved } = D; D = null; P.drag = false;
           if (e.type === 'pointercancel') {
             board.highlight(this.pieces.find(q => q.sel)?.cn.id);
+            this.focusPiece(null);
             this.backHome(P, false);
             return;
           }
@@ -99,6 +119,7 @@
             this.pieces.forEach(q => { q.sel = false; });
             P.sel = !was;
             board.highlight(P.sel ? P.cn.id : null);
+            this.focusPiece(P.sel ? P : null);
             this.backHome(P, false);
             return;
           }
@@ -121,6 +142,30 @@
         if (!this.alive || this.finished) return;
         this.hints.stopped = false; this.hints.reset();
       })();
+    }
+    focusPiece(P) {
+      const board=this.board,from={...this.mapView},token=this.viewToken=(this.viewToken||0)+1;
+      let scale=1,x=board.width/2,y=board.height/2;
+      if(P){
+        const c=FF.geo.countries[P.cn.id];
+        // Measure the outline in the overview, independent of an interrupted zoom.
+        const a=this.w.toStage(new T.Vector3(board.ox+c.bbox.x*this.k,.15,board.oz+c.bbox.y*this.k)),
+          b=this.w.toStage(new T.Vector3(board.ox+(c.bbox.x+c.bbox.w)*this.k,.15,board.oz+(c.bbox.y+c.bbox.h)*this.k));
+        const width=Math.abs(a.x-b.x),height=Math.abs(a.y-b.y);
+        const css=Math.max(.25,FF.svg.getBoundingClientRect().height/720);
+        const fit=Math.min(300/Math.max(width,.01),230/Math.max(height,.01));
+        if((width*css<125||height*css<65)&&fit>1.25){
+          scale=FF.clamp(fit,1.5,1000);
+          x=c.cx;y=c.cy;
+        }
+        P.dragScale=Math.max(scale,.7/(Math.max(c.bbox.w,c.bbox.h)*this.k),1.06);
+      }
+      this.focusedPiece=scale>1?P:null;
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.tween(reduced?.12:.55,k=>{
+        if(token!==this.viewToken)return;
+        this.mapView={scale:FF.lerp(from.scale,scale,k),x:FF.lerp(from.x,x,k),y:FF.lerp(from.y,y,k)};
+      },FF.ease.inOut);
     }
     async arriveFromGlobe() {
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -171,9 +216,9 @@
       // The forgiving margin is in real screen pixels, so it stays useful on phones.
       const scale = Math.max(.1, FF.svg.getBoundingClientRect().height / 720);
       const margin = Math.min(110, Math.max(40, 44/scale));
-      const q = this.w.atY(point.x, point.y, .15);
-      if (FF.geo.contains(P.cn.id, (q.x-this.board.ox)/this.k, (q.z-this.board.oz)/this.k)) return true;
-      const key = FF.VW+':'+this.w.camera.zoom;
+      const q = this.board.toMap(this.w.atY(point.x, point.y, .15));
+      if (FF.geo.contains(P.cn.id, q.x, q.z)) return true;
+      const key = FF.VW+':'+this.w.camera.zoom+':'+this.board.viewRevision;
       if (P.outlineKey !== key) {
         P.outlineKey = key;
         P.screenRings = FF.geo.countries[P.cn.id].polygons.flatMap(polygon => polygon.map(ring =>
@@ -189,6 +234,7 @@
       const centre = this.w.toStage(new T.Vector3(P.g.position.x,.15,P.g.position.z));
       if (this.nearSlot(P, centre) || (pointer && this.nearSlot(P, pointer))) { this.snap(P); return; }
       this.board.highlight(null);
+      this.focusPiece(null);
       this.backHome(P, true);
       if (P.g.position.x < 3.0) FF.say('mapNearly', {});
     }
@@ -204,10 +250,14 @@
     }
     snap(P) {
       const w = this.w;
+      // A quick release during the focus tween must not move the target under the landing.
+      this.viewToken=(this.viewToken||0)+1;
+      this.board.setView(this.mapView.scale,this.mapView.x,this.mapView.y);
+      P.T.copy(this.board.center(P.cn.id));
       P.placed = true; P.sel = false;
       this.hints.reset();
-      const p0 = P.g.position.clone(), s0 = P.g.scale.x;
-      this.tween(0.42, kk => { P.g.position.lerpVectors(p0, P.T, kk); P.g.scale.setScalar(FF.lerp(s0, 1, kk)); P.g.rotation.y = 0; }, FF.ease.out).then(() => {
+      const p0 = P.g.position.clone(), s0 = P.g.scale.x, targetScale=this.board.viewScale;
+      this.tween(0.42, kk => { P.g.position.lerpVectors(p0, P.T, kk); P.g.scale.setScalar(FF.lerp(s0, targetScale, kk));P.g.scale.y=1; P.g.rotation.y = 0; }, FF.ease.out).then(() => {
         if (!this.alive) return;
         FF.audio.sfx('clunk');
         this.reaction(P.T,'snap');
@@ -216,6 +266,7 @@
         this.tween(0.4, kk => node.scale.y = 1 + Math.sin(kk * Math.PI) * 0.35);
         F3.burst(w, P.T.clone().setY(0.4), ['#ffd23f', '#ff4d6d', '#3d9bff', '#7cdb5a'], 22, 3.2);
         P.landed = true;
+        this.focusPiece(null);
         if (this.pieces.every(q => q.landed)) this.allDone();
         else if (this.next()) {
           this.board.highlight(this.next().cn.id);

@@ -1,0 +1,4 @@
+Tool: built-in image_gen image editing.
+Edit target: assets/intro/loading-fill-v2.png
+Saved result: assets/intro/loading-fill-aqua.png
+Final prompt: Edit this transparent loading-bar FILL sprite only. Preserve its exact 2172x724 canvas, horizontal very thin capsule silhouette, proportions, position and transparent surroundings. Replace all purple/lavender colour with jewel-like turquoise liquid: rich teal at the lower edge, saturated aqua/turquoise through the centre, soft luminous mint near the upper third, and a delicate narrow white reflection at the top. Smooth clean glossy 3D cartoon liquid, polished and premium, with a very subtle flowing meniscus highlight; no grain, no broad blurry white band, no stripes, no glitter, no bubbles, no frame, no outline, no gold, no text. The fill must harmonize with an existing purple-and-gold loading-bar border against a bright green meadow and blue sky. Actual transparent background, crisp alpha edges.

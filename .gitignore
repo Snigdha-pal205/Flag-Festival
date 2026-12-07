@@ -7,3 +7,6 @@
 /animation/sparky-animations 5/
 /animation/sparky-animations 6/
 /animation/sparky-animations 7/
+
+__pycache__/
+*.pyc

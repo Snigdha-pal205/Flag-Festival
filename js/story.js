@@ -8,16 +8,15 @@
   const GAME_NAMES = { paint: 'Paint', build: 'Build', jigsaw: 'Puzzle', catch: 'Catch' };
   const GAME_LINES = { paint: 'stepPaint', build: 'stepBuild', jigsaw: 'stepJigsaw', catch: 'stepCatch' };
 
-  const REGIONS = {
-    asia: { name: 'South Asia', lat: 23, lon: 85 },
-    africa: { name: 'North Africa', lat: 16, lon: 29 }
-  };
+  const REGIONS = FF.world.regions;
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // NASA Blue Marble, NASA/GSFC Earth Observatory (local 2048 × 1024 texture).
-  const globeMap = new T.TextureLoader().load('assets/bg/globe-blue-marble.png');
+  const globeMap = new T.TextureLoader().load(FF.asset('assets/bg/globe-blue-marble.png'));
   globeMap.colorSpace = T.SRGBColorSpace;
   globeMap.anisotropy = 8;
   globeMap.userData.keep = true;
+
+  S.preload=()=>FF.assets.texture(globeMap);
 
   S.Opening = class extends FF.Scene3D {
     start() {
@@ -276,7 +275,7 @@
       this.slots = countries.map((country, i) => {
         const x = left + 9 + i * 158;
         const highlight = FF.el('rect', { x, y: 20, width: 158, height: 51, rx: 15, fill: '#ffe09a', opacity: 0 }, g);
-        FF.el('text', { x: x + 79, y: 43, 'text-anchor': 'middle', 'font-size': 22, class: 'title-font', fill: '#542f26' }, g).textContent = country.name;
+        FF.el('text', { x: x + 79, y: 43, 'text-anchor': 'middle', 'font-size': Math.min(22,142/((country.shortName||country.name).length*.65)), class: 'title-font', fill: '#542f26' }, g).textContent = country.shortName||country.name;
         const dots = Array.from({ length: 4 }, (_, j) =>
           FF.el('circle', { cx: x + 51 + j * 19, cy: 60, r: 5.5, fill: '#efd9ba', stroke: '#a8754e', 'stroke-width': 1.5 }, g));
         return { id: country.id, highlight, dots };
@@ -307,7 +306,7 @@
       const title = FF.el('g', { 'aria-label': country.name, class: 'country-round-title' }, this.layer.top);
       const colors = [...new Set(FF.flags.data(country.flag).parts.map(part => part.hex))];
       const primary = colors.find(color => !/^#(ffffff|000000)$/i.test(color)) || '#2f9cf0';
-      const size = country.name.length > 11 ? 91 : country.name.length > 8 ? 105 : 132;
+      const size=Math.min(132,1000/(country.name.length*.69));
       H.title(title, country.name, 640, 345, size, { fill: primary, seed: 12, spacing: 2 });
       H.text(title, GAME_NAMES[game], 640, 429, 36, { fill: '#fff9df', stroke: '#385b72' });
       FF.el('path', { d: 'M440 475 H600 M680 475 H840', stroke: '#fff5cc', 'stroke-width': 3,
@@ -398,9 +397,9 @@
     questionCard(country) {
       const c = FF.geo.countries[country.id];
       const card = H.panel(this.layer.top, 82, 159, 330, 245, { stroke: '#5a3214', sw: 5, r: 24 });
-      H.text(card, country.name, 165, 48, 34, { fill: '#ffdb6b', stroke: '#5a3214' });
+      H.countryText(card,country.name,165,45,292,34);
       const scale = Math.min(170 / c.bbox.w, 151 / c.bbox.h);
-      const shape = FF.el('g', { transform: `translate(${165 - c.cx * scale} ${143 - c.cy * scale}) scale(${scale})` }, card);
+      const shape = FF.el('g', { transform: `translate(${165 - c.cx * scale} ${150 - c.cy * scale}) scale(${scale})` }, card);
       FF.el('path', { d: c.d, fill: F3.mapkit.COL[country.id] || '#ffb21f', stroke: '#5a3214', 'stroke-width': 3 / scale, 'stroke-linejoin': 'round' }, shape);
     }
     /* not this one (or not in the box): it just bounces gently back home — no red, no words */

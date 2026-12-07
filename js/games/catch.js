@@ -52,7 +52,7 @@
     if (!GR_FRAMES.length) {
       const L = new T.TextureLoader();
       for (let i = 1; i <= 16; i++) {
-        const t = L.load(`assets/chars/grumble-anim/${String(i).padStart(2, '0')}.webp`);
+        const t = L.load(FF.asset(`assets/chars/grumble-anim/${String(i).padStart(2, '0')}.webp`));
         t.colorSpace = T.SRGBColorSpace; t.userData.keep = true; GR_FRAMES.push(t);
       }
     }
@@ -464,4 +464,5 @@
     }
   }
   FF.games.catch = Catch;
+  FF.games.catch.preload=()=>Promise.all(grumbleFrames().map(t=>FF.assets.texture(t)));
 })(window.FF);

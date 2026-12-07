@@ -117,11 +117,16 @@
     distractors() {
       const fd = this.fd;
       const cols = FF.flags.colours(this.flagId);
-      const wrongC = FF.shuffle(['blue', 'green', 'yellow', 'orange', 'pink', 'purple', 'red', 'black'].filter(c => !cols.includes(c) && FF.C.paints[c]));
-      while (wrongC.length < 3) wrongC.push(['purple', 'pink', 'blue'][wrongC.length]);
+      const wrongC = FF.shuffle(['blue', 'green', 'yellow', 'orange', 'pink', 'purple', 'red', 'black', 'white'].filter(c => !cols.includes(c) && FF.C.paints[c]));
       const [c1, c2, c3] = wrongC;
       const stripe = fd.parts.find(p => p.stripe) || fd.parts[0];
-      const extras = [{ id: 'x1', label: c1 + ' stripe', colour: c1, hex: FF.C.paints[c1], shape: Object.assign({}, stripe.shape) }];
+      // PNG masks retain their original artwork when drawn in their own colour.
+      // Copying a real mask into a distractor therefore duplicates the real piece,
+      // regardless of the distractor's colour metadata. Use plain geometry instead.
+      const stripeShape = F3.flags.isPic(stripe.shape)
+        ? { t: 'rect', x: 0, y: 0, w: fd.w, h: fd.h / 3 }
+        : Object.assign({}, stripe.shape);
+      const extras = [{ id: 'x1', label: c1 + ' stripe', colour: c1, hex: FF.C.paints[c1], shape: stripeShape }];
       const has = t => fd.parts.some(p => p.shape.t === t);
       const W = fd.w, H = fd.h;
       const shapes = [

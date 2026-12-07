@@ -7,14 +7,14 @@
   const panelAssets = new Set(['board','card',...Object.values(P.roles)]);
   const ART = {};
   P.load = function () {
-    if (!this.loading) this.loading = fetch('assets/ui/art.json').then(r => {
+    if (!this.loading) this.loading = fetch(FF.asset('assets/ui/art.json')).then(r => {
       if (!r.ok) throw Error('Game artwork manifest could not load'); return r.json();
     }).then(data => {
       Object.assign(ART,data); let count=0;
       return Promise.all(Object.keys(ART).map(name => new Promise((resolve,reject) => {
         const image = new Image();
         image.onload=()=>{this.images[name]=image;this.progress=++count/Object.keys(ART).length;resolve(image);};
-        image.onerror=()=>reject(Error('Game PNG could not load: '+name)); image.src='assets/ui/'+name+'.png';
+        image.onerror=()=>reject(Error('Game PNG could not load: '+name)); image.src=FF.asset('assets/ui/'+name+'.png');
       })));
     });
     return this.loading;
@@ -25,7 +25,7 @@
       if(!g.isConnected)return;
       const a=ART[name],b=a.bounds;
       const crop=FF.el('svg',{x,y,width:w,height:h,viewBox:`${b[0]} ${b[1]} ${b[2]-b[0]} ${b[3]-b[1]}`,preserveAspectRatio:'none',overflow:'hidden'},g);
-      FF.el('image',{href:'assets/ui/'+name+'.png',width:a.w,height:a.h},crop);
+      FF.el('image',{href:FF.asset('assets/ui/'+name+'.png'),width:a.w,height:a.h},crop);
     };
     if(ART[name])render();else this.load().then(render);
     return g;

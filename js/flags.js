@@ -72,15 +72,15 @@
   /* Picture parts (real artwork, e.g. Bhutan's dragon): loaded once, before a game starts */
   F.pics = {};
   F.pic = function (src) {
-    if (!F.pics[src]) { const im = new Image(); im.src = src; F.pics[src] = im; }
+    if (!F.pics[src]) { const im = new Image(); im.src = FF.asset(src); F.pics[src] = im; }
     return F.pics[src];
   };
-  F.preloadPictures = function () {
+  F.preloadPictures = function (ids) {
     const jobs = [];
-    Object.values(FF.C.flags).forEach(fd => fd.parts.forEach(p => {
+    (ids?ids.map(id=>F.data(id)):FF.C.countries.map(c=>F.data(c.flag))).forEach(fd => fd.parts.forEach(p => {
       if (p.shape.t !== 'picture') return;
       const im = F.pic(p.shape.src);
-      if (!(im.complete && im.naturalWidth)) jobs.push(new Promise(res => { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); }));
+      jobs.push(im.decode());
     }));
     return Promise.all(jobs);
   };

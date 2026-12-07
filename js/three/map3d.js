@@ -10,9 +10,10 @@
   /* The glowing "?" flag picture, loaded once. */
   let mysteryTex = null;
   M.mysteryTex = function () {
-    if (!mysteryTex) { mysteryTex = new T.TextureLoader().load('assets/bg/mystery-flag.webp'); mysteryTex.colorSpace = T.SRGBColorSpace; mysteryTex.userData.keep = true; }
+    if (!mysteryTex) { mysteryTex = new T.TextureLoader().load(FF.asset('assets/bg/mystery-flag.webp')); mysteryTex.colorSpace = T.SRGBColorSpace; mysteryTex.userData.keep = true; }
     return mysteryTex;
   };
+  M.preload=()=>FF.assets.texture(M.mysteryTex());
   M.MYSTERY_ASPECT = 900 / 674;
   const DEPTH = 14;
 
@@ -32,30 +33,29 @@
   }
 
   function slotOutline(country, elevation) {
-    const { x, y, w, h } = country.bbox;
-    const padding = 6, width = w + 2 * padding, height = h + 2 * padding;
-    const tex = F3.canvasTex(Math.min(2048, Math.ceil(width * 4)), Math.min(2048, Math.ceil(height * 4)), (ctx, cw, ch) => {
-      ctx.scale(cw / width, ch / height);
-      ctx.translate(padding - x, padding - y);
-      ctx.beginPath();
-      country.polygons.forEach(polygon => polygon.forEach(([first, ...points]) => {
-        ctx.moveTo(first[0], first[1]);
-        points.forEach(p => ctx.lineTo(p[0], p[1]));
-        ctx.closePath();
-      }));
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(41, 25, 16, .65)';
-      ctx.lineWidth = 6;
-      ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.min(3.6, Math.max(2.3, Math.min(w, h) * 0.1));
-      ctx.stroke();
-    });
-    const mat = F3.ownMat(new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
-    const mesh = new T.Mesh(new T.PlaneGeometry(width, height), mat);
-    mesh.position.set(country.cx, elevation, country.cy);
-    mesh.rotation.x = -Math.PI / 2;
-    return mesh;
+    const {x,y,w,h}=country.bbox;
+    const mat=F3.ownMat(new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));
+    const mesh=new T.Mesh(new T.PlaneGeometry(1,1),mat);
+    mesh.position.set(country.cx,elevation,country.cy);mesh.rotation.x=-Math.PI/2;
+    let previous=0;
+    mesh.userData.setViewScale=scale=>{
+      const bucket=Math.pow(2,Math.round(Math.log2(Math.max(1,scale))));
+      if(bucket===previous)return;previous=bucket;
+      const padding=6/bucket,width=w+padding*2,height=h+padding*2;
+      const tex=F3.canvasTex(Math.max(128,Math.min(2048,Math.ceil(width*4*bucket))),
+        Math.max(128,Math.min(2048,Math.ceil(height*4*bucket))),(ctx,cw,ch)=>{
+        ctx.scale(cw/width,ch/height);ctx.translate(padding-x,padding-y);ctx.beginPath();
+        country.polygons.forEach(poly=>poly.forEach(([first,...points])=>{
+          ctx.moveTo(...first);points.forEach(p=>ctx.lineTo(...p));ctx.closePath();
+        }));
+        ctx.lineJoin='round';const line=Math.min(6/bucket,Math.min(w,h)*.22);
+        ctx.strokeStyle='rgba(41,25,16,.65)';ctx.lineWidth=line;ctx.stroke();
+        ctx.strokeStyle='#ffffff';ctx.lineWidth=line*.55;ctx.stroke();
+      });
+      mesh.geometry.dispose();mesh.geometry=new T.PlaneGeometry(width,height);
+      if(mat.map)mat.map.dispose();mat.map=tex;mat.needsUpdate=true;
+    };
+    mesh.userData.setViewScale(1);return mesh;
   }
 
   /* little landmarks, in map-pixel units (y up) */
@@ -83,13 +83,13 @@
     const G = GEO();
     const c = G.countries[id];
     const g = new T.Group();
-    const body = extrude(c.polygons, DEPTH, M.mat(M.COL[id]));
+    const body = extrude(c.polygons, DEPTH, M.mat(M.COL[id]||FF.world?.byId[id]?.color||'#8fb3cd'));
     g.add(body);
     const top = DEPTH + 3;
     (G.decor[id] || []).forEach(dc => { const p = G.P(dc[1], dc[2]); decor(g, dc[0], p[0], p[1], top); });
     // rivers & lakes painted on top
     const water = F3.toy('#2f9bff', { rough: 0.1 });
-    if (id === 'egypt' || id === 'sudan') {
+    if (!G.world && (id === 'egypt' || id === 'sudan')) {
       const NILE = [[31.0, 31.5], [31.2, 30.6], [31.2, 30.0], [31.0, 29.0], [30.8, 28.2], [31.2, 27.2], [31.9, 26.6], [32.7, 25.9], [32.7, 25.2], [32.9, 24.1], [32.6, 23.3], [31.6, 22.2], [31.1, 21.7], [30.6, 20.6], [30.5, 19.3], [31.5, 18.6], [32.2, 18.6], [33.1, 19.2], [33.6, 18.6], [34.0, 17.6], [33.6, 16.6], [32.6, 15.6], [32.5, 14.0], [32.6, 12.8], [32.7, 12.0], [32.6, 10.5]];
       const part = id === 'egypt' ? NILE.filter(p => p[1] >= 22.2) : NILE.filter(p => p[1] <= 22.2 && p[1] > 10.2);
       const pts = part.map(p => { const q = G.P(p[0], p[1]); return new T.Vector3(q[0], top - 1, q[1]); });
@@ -100,7 +100,7 @@
       }
       if (id === 'egypt') { const q = G.P(32.4, 22.9); F3.mesh(F3.geo.sphereLo, water, q[0], top - 2, q[1] - 4, 6, 2, 11, g); }
     }
-    if (id === 'chad') { const q = G.P(14.3, 13.4); F3.mesh(F3.geo.sphereLo, water, q[0], top - 2, q[1], 9, 2, 8, g); }
+    if (!G.world && id === 'chad') { const q = G.P(14.3, 13.4); F3.mesh(F3.geo.sphereLo, water, q[0], top - 2, q[1], 9, 2, 8, g); }
     g.userData.country = id;
     return g;
   };
@@ -190,12 +190,36 @@
         labels[cn.id] = M.label(root, cn, ox, oz, k);
       });
     }
+    const viewPlanes=[new T.Plane(new T.Vector3(1,0,0),-ox),new T.Plane(new T.Vector3(-1,0,0),ox+BW),
+      new T.Plane(new T.Vector3(0,0,1),-oz),new T.Plane(new T.Vector3(0,0,-1),oz+BH)];
+    const clipMap=node=>node.traverse(n=>{
+      if(!n.material)return;
+      const clip=mat=>{
+        if(mat.clippingPlanes===viewPlanes)return mat;
+        // Country colours are shared with the draggable pieces: isolate viewport materials.
+        const copy=mat.userData.own?mat:F3.ownMat(mat.clone());
+        copy.clippingPlanes=viewPlanes;copy.clipShadows=true;copy.needsUpdate=true;return copy;
+      };
+      n.material=Array.isArray(n.material)?n.material.map(clip):clip(n.material);
+    });
     const api = {
-      root, mapG, k, ox, oz, nodes, slot, slots, labels,
-      toWorld(px, py, y) { return new T.Vector3(ox + px * k, y || 0, oz + py * k); },
+      root, mapG, k, ox, oz, nodes, slot, slots, labels, width: G.W, height: G.H,
+      viewScale: 1, viewRevision: 0,
+      // Zoom only the map inside its frame; stands, controls and background stay fixed.
+      setView(scale, cx, cy) {
+        if (api.viewScale === scale && api.focusX === cx && api.focusY === cy) return;
+        api.viewScale=scale;api.focusX=cx;api.focusY=cy;api.viewRevision++;
+        mapG.scale.set(k*scale,k,k*scale);
+        mapG.position.set(ox+k*(G.W/2-cx*scale),0,oz+k*(G.H/2-cy*scale));
+        mapG.updateMatrixWorld(true);
+        clipMap(mapG);
+        Object.values(slots).forEach(slot=>slot.children[1]?.userData.setViewScale?.(scale));
+      },
+      toWorld(px, py, y) { mapG.updateMatrixWorld(true);return mapG.localToWorld(new T.Vector3(px,(y||0)/k,py)); },
+      toMap(point) { mapG.updateMatrixWorld(true);return mapG.worldToLocal(point.clone()); },
       center(id) { const c = G.countries[id]; return api.toWorld(c.cx, c.cy, 0); },
       highlight(id) { Object.entries(slots).forEach(([key, target]) => target.userData.setGlow(key === id)); },
-      fill(id) { nodes[id] = M.country(id); mapG.add(nodes[id]); if (slots[id]) { slots[id].visible = false; delete slots[id]; } if (o.labels !== false) labels[id] = M.label(root, FF.C.countries.find(c => c.id === id), ox, oz, k); return nodes[id]; }
+      fill(id) { nodes[id] = M.country(id); mapG.add(nodes[id]);if(api.focusX!==undefined)clipMap(nodes[id]); if (slots[id]) { slots[id].visible = false; delete slots[id]; } if (o.labels !== false) labels[id] = M.label(root, FF.C.countries.find(c => c.id === id), ox, oz, k); return nodes[id]; }
     };
     return api;
   };

@@ -1,0 +1,8 @@
+Flag Festival
+Game: Snigdha-pal205
+Country catalog: mledoze/countries, ODbL; license included among the flat assets.
+Geographic data: Natural Earth 1:10m Admin 0 (public domain).
+Flag SVGs: hampusborgos/country-flags / Wikimedia Commons (public domain designs).
+Fonts: Google Fonts Fredoka and Lilita One (SIL Open Font License; licenses included).
+Renderer: Three.js r158 (MIT). Character runtime: Spine 4.2; original runtime license retained in its source.
+See repository assets/world/SOURCES.md and docs/s3-deployment.md for full provenance.

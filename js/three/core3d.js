@@ -216,7 +216,7 @@
     const VW = FF.VW, key = focus ? name + ':focus' : name;
     if (bgCache[key]?.width === VW) return bgCache[key].texture;
     let img = bgImgs[name];
-    if (!img) { img = bgImgs[name] = new Image(); img.src = 'assets/bg/' + name; }
+    if (!img) { img = bgImgs[name] = new Image(); img.src = FF.asset('assets/bg/' + name); }
     const make = () => {
       if (bgCache[key]?.width !== FF.VW) {
         bgCache[key]?.texture.dispose();
@@ -234,7 +234,7 @@
     img.addEventListener('load', () => { if (FF.VW === VW) { const t = make(); if (ready) ready(t); } }, { once: true });
     return null;
   };
-  F3.preloadBg = (names, focus) => names.forEach(n => F3.bgTex(n, null, focus));
+  F3.preloadBg = (names, focus) => Promise.all(names.map(async name=>{F3.bgTex(name,null,focus);await bgImgs[name].decode();const tex=F3.bgTex(name,null,focus);F3.r.initTexture(tex);return tex;}));
   F3.skyTex = function (top, bottom) {
     return F3.canvasTex(4, 256, (ctx, w, h) => {
       const g = ctx.createLinearGradient(0, 0, 0, h);

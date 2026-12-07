@@ -138,7 +138,7 @@
       FF.el('path', { d, stroke: '#ffcc67', 'stroke-width': 10 }, bolt);
       FF.el('path', { d, stroke: '#fff6d5', 'stroke-width': 4 }, bolt);
       const cloud = FF.el('g', { visibility: 'hidden' }, fx);
-      FF.el('image', { href: 'assets/chars/grumble-anim/01.webp', x: -117, y: -81, width: 234, height: 162 }, cloud);
+      FF.el('image', { href: FF.asset('assets/chars/grumble-anim/01.webp'), x: -117, y: -81, width: 234, height: 162 }, cloud);
       FF.say('jigsawLook', this.ctx);
 
       await this.wait(1250);

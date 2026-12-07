@@ -25,9 +25,9 @@
     const heading = el('div', { class: 'debug-heading' }, this.panel);
     el('h2', { text: 'Playtest menu' }, heading);
     const close = el('button', { type: 'button', text: '×', 'aria-label': 'Close debug menu' }, heading);
-    el('p', { text: 'Jump to any current scene. Available map regions: South Asia and North Africa.' }, this.panel);
+    el('p', { text: 'Jump to any current scene. Choose any of 195 countries across all six populated continents.' }, this.panel);
     this.form = el('form', {}, this.panel);
-    this.region = this.select('Map region', 'debug-region', [['asia', 'South Asia'], ['africa', 'North Africa']]);
+    this.region = this.select('Map region', 'debug-region', Object.entries(FF.world.regions).map(([id,r])=>[id,r.name]));
     this.scene = this.select('Scene or activity', 'debug-scene', activities);
     const group = el('fieldset', {}, this.form);
     el('legend', { text: 'Three countries · first is the active flag' }, group);
@@ -79,7 +79,7 @@
     else this.toggle.focus();
   };
   D.fillCountries = function () {
-    const list = this.region.value === 'asia' ? FF.C.asiaCountries : FF.C.africaCountries;
+    const list=FF.world.countrySets[this.region.value];
     this.countries.forEach((select, i) => {
       select.replaceChildren();
       list.forEach(country => el('option', { value: country.id, text: country.name }, select));
@@ -108,7 +108,10 @@
     app.go(preparing, false);
     try {
       await FF.audio.unlock();
-      await Promise.all([FF.pip.char.ready, FF.entrance.load(), FF.pngArt.load(), FF.flags.preloadPictures()]);
+      await FF.world.ready;
+      FF.useRegion(config.region);
+      FF.world.prepare(config.region,config.countryIds);
+      await Promise.all([FF.pip.char.ready, FF.entrance.load(), FF.pngArt.load(), FF.assets.common(), FF.assets.round(config.countryIds.map(id=>FF.world.byId[id]))]);
       if (token !== app.token) return;
       FF.useRegion(config.region);
       const countries = config.countryIds.map(id => FF.C.countries.find(c => c.id === id));

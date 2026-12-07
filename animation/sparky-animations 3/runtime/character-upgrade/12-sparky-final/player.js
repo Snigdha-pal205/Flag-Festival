@@ -45,7 +45,7 @@ function drawOutline(c,skeleton,outline,glCanvas){
 }
 export class FullCharacterPlayer {
  static async load(manifestURL){
-  const url=new URL(manifestURL,document.baseURI),response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Unable to load animation manifest');
+  const url=new URL(manifestURL,document.baseURI),response=await fetch(url);if(!response.ok)throw Error('Unable to load animation manifest');
   const manifest=await response.json();
   if(!window.spine)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('vendor/spine-webgl.min.js',url);script.onload=resolve;script.onerror=()=>reject(Error('Unable to load bundled Spine runtime'));document.head.append(script)});
   return new Promise((resolve,reject)=>new FullCharacterPlayer(manifest,url,resolve,reject));

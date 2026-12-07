@@ -1,0 +1,8 @@
+Tool: built-in image_gen image editing.
+Edit target: assets/intro/loading-world-clean.png
+Saved result: assets/intro/loading-world-clean-v2.png
+
+Final prompt:
+Surgical edit of this 1672x941 cartoon game background. Keep EVERY object, position, colour, perspective, framing, tree, balloons, bunting, sky, grass, flowers, path, right blank easel and paint pots exactly as supplied. ONLY remove the four loose red and green jigsaw pieces from the top of the LEFT wooden table, leaving its existing wooden tabletop completely empty, with continuous clean wood grain. Also remove the blue/yellow/purple jigsaw pieces from the smaller leaning wooden frame BELOW that left table, leaving its existing flat wooden inner board completely blank. Preserve both wooden boards and their frames perfectly. Add nothing else: no new puzzle pieces, no symbols, no flags, no text. These two empty surfaces will receive dynamic flag puzzle artwork from the game code.
+
+Runtime composition: js/entrance.js renders the chosen country flags on the two right flagpoles, the right easel, the left tabletop's four jigsaw pieces and the lower-left assembled puzzle. All designs use accurate local flag SVGs, maintaining their aspect ratios within the puzzle artwork. The same composite feeds landscape and portrait loading screens. The country selection avoids the previous title screen's three countries.

@@ -14,19 +14,19 @@
     static prepare() {
       if (!this.loading) this.loading = (async () => {
         Explorer.progress = .05;
-        const base = new URL(PACK, document.baseURI);
+        const resource=path=>new URL(FF.asset(decodeURI(PACK)+path),document.baseURI);
         if (!window.spine) await new Promise((resolve, reject) => {
           const script = document.createElement('script');
-          script.src = new URL('runtime/vendor/spine-webgl.min.js', base);
+          script.src = resource('runtime/vendor/spine-webgl.min.js');
           script.onload = resolve; script.onerror = () => reject(Error('Cannot load character runtime'));
           document.head.append(script);
         });
         const [{ FullCharacterPlayer }, { installPaintedProfile }] = await Promise.all([
-          import(new URL('runtime/character-upgrade/12-sparky-final/player.js', base)),
-          import(new URL('runtime/character-upgrade/12-sparky-final/motion-fit-painted.js?gesture-fit=2', base))
+          import(resource('runtime/character-upgrade/12-sparky-final/player.js')),
+          import(resource('runtime/character-upgrade/12-sparky-final/motion-fit-painted.js?gesture-fit=2'))
         ]);
         Explorer.progress = .2;
-        const player = await FullCharacterPlayer.load(new URL('runtime/character-upgrade/06-lucas-construction/manifest.json', base));
+        const player = await FullCharacterPlayer.load(resource('runtime/character-upgrade/06-lucas-construction/manifest.json'));
         Explorer.progress = .45;
         const profile = await installPaintedProfile(player, () => ({}));
         const camera = player.instance.renderer.camera;

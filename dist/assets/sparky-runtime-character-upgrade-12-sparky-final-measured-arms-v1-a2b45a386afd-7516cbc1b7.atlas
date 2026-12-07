@@ -1,0 +1,13 @@
+sparky-runtime-character-upgrade-12-sparky-final-measured-upperarm-v1-7008d1868b3d.png
+size:1024,1536
+filter:Linear,Linear
+pma:false
+UpperArm
+bounds:0,0,1024,1536
+
+sparky-runtime-character-upgrade-12-sparky-final-forearm-v1-b368b6e0646c.png
+size:1254,1254
+filter:Linear,Linear
+pma:false
+Forearm
+bounds:0,0,1254,1254

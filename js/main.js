@@ -8,12 +8,11 @@
 
   const app = FF.app = {};
 
-  /* The globe chooses between the North Africa and South Asia maps. */
-  FF.C.africaCountries = FF.C.countries;
-  FF.useRegion = function (id) {
-    FF.region = id === 'asia' ? 'asia' : 'africa';
-    FF.geo = FF.geoSets[FF.region];
-    FF.C.countries = FF.region === 'asia' ? FF.C.asiaCountries : FF.C.africaCountries;
+  /* Continent catalogs are loaded locally before any round starts. */
+  FF.useRegion = function(id){
+    FF.region=FF.world.regions[id]?id:'asia';
+    FF.geo=FF.geoSets[FF.region];
+    FF.C.countries=FF.world.countrySets[FF.region];
   };
 
   /* ---------- storage (wrapped: private windows may block it) ---------- */
@@ -143,6 +142,20 @@
     return order;
   }
 
+  app.prepareRound=async function(options={}){
+    await FF.world.ready;
+    const profile=app.profile||app.store.profiles.kite;
+    const region=FF.world.regions[options.region]?options.region:FF.pick(Object.keys(FF.world.regions));
+    let countries=FF.world.choose(region,(profile?.recent||[]).slice(-COUNTRY_COUNT));
+    if(options.countryIds?.length===COUNTRY_COUNT){
+      const selected=options.countryIds.map(id=>FF.world.countrySets[region].find(c=>c.id===id));
+      if(selected.every(Boolean)&&new Set(selected).size===COUNTRY_COUNT)countries=selected;
+    }
+    const map=FF.world.makeMap(region,countries.map(c=>c.id));
+    await FF.assets.round(countries);
+    return {region,countries,map};
+  };
+
   app.runSession = async function (options) {
     options = options && typeof options === 'object' ? options : {};
     const tok = ++app.token;
@@ -153,24 +166,16 @@
     FF.story.progress.hide();
     FF.ui.buntingG.innerHTML = '';
     FF.ui.slotPos = [];
-    const region = ['africa', 'asia'].includes(options.region) ? options.region : FF.pick(['africa', 'asia']);
-    FF.useRegion(region);
-    const recent = (p.recent || []).slice(-COUNTRY_COUNT);
-    const featured = region === 'africa' ? FF.C.countries.find(country => country.id === 'sudan') : null;
-    const available = FF.C.countries.filter(country => country !== featured);
-    let countries = (featured ? [featured] : [])
-      .concat(FF.shuffle(available.filter(country => !recent.includes(country.id))),
-        FF.shuffle(available.filter(country => recent.includes(country.id))))
-      .slice(0, COUNTRY_COUNT);
-    if (options.countryIds?.length === COUNTRY_COUNT) {
-      const chosen = options.countryIds.map(id => FF.C.countries.find(country => country.id === id));
-      if (chosen.every(Boolean) && new Set(chosen).size === COUNTRY_COUNT) countries = chosen;
-    }
+    const prepared=(!options.countryIds&&!options.region&&app.nextRound)||app.prepareRound(options);
+    app.nextRound=null;
+    const {region,countries,map}=await prepared;
+    if(tok!==app.token)return;
+    FF.useRegion(region);FF.geoSets[region]=map;FF.geo=map;
     p.lastRegion = region;
     p.recent = countries.map(country => country.id);
     app.save();
     FF.audio.preloadVoice('puzzleOpening');
-    const artwork = FF.flags.preloadPictures();
+    const artwork = FF.assets.round(countries);
     await FF.pip.char.ready;
     if (tok !== app.token) return;
     await runScene(FF.story.Opening, { region }, false);
@@ -282,28 +287,20 @@
   app.previewSort = async function () {
     const tok = ++app.token;
     app.surprise.stop();
+    await FF.world.ready;
     FF.useRegion('asia');
     FF.story.progress.hide();
-    await FF.flags.preloadPictures();
-    if (tok !== app.token) return;
     const countries = FF.shuffle(FF.C.countries).slice(0, 3);
+    await Promise.all([FF.assets.common(),FF.assets.round(countries)]);
+    if (tok !== app.token) return;
     app.go(new FF.games.sort({ country: countries[0], countries, preview: true }), false);
   };
 
   /* ---------- boot ---------- */
-  function boot() {
+  async function boot() {
     FF.initStage();
     FF.art.initDefs();
     FF.three.init();
-    // the title screen first; everything else loads quietly once it is showing
-    FF.three.preloadBg(['festival.jpg']);
-    FF.three.chars.preload();
-    setTimeout(() => {
-      FF.three.preloadBg(['river-meadow.png']);
-      FF.three.preloadBg(['ocean.jpg'], true);
-      FF.flags.preloadPictures();
-    }, 1200);
-    FF.pngArt.load();
     FF.ui.init();
     FF.pip.init();
     FF.audio.setMusicOn(app.store.settings.music !== false);
@@ -314,6 +311,7 @@
     app.fullScreen.watch();
     if (new URLSearchParams(location.search).get('game') === 'sort') app.previewSort();
     else app.go(new FF.scenes.Title(), false);
+    await FF.world.ready;
     FF.debug.init();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

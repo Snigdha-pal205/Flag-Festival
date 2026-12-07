@@ -274,22 +274,19 @@
   const voiceBuffers = new Map();
   const voiceCues = new Map();
   let currentRecording = null;
-  A.preloadVoice = function (key) {
-    const file = FF.C.voiceFiles?.[key];
-    if (!ctx || !file) return;
-    if (!voiceBuffers.has(file)) {
-      const cueFile = key === 'puzzleOpening' ? fetch('assets/audio/puzzle-invitation.json').then(response => {
-        if (!response.ok) throw Error('Invitation mouth cues could not load');
-        return response.json();
-      }).then(data => voiceCues.set(file, data.mouthCues)) : Promise.resolve();
-      voiceBuffers.set(file, Promise.all([cueFile, fetch(file).then(response => {
-        if (!response.ok) throw new Error('Voice recording could not load');
-        return response.arrayBuffer();
-      }).then(buffer => ctx.decodeAudioData(buffer))]).then(([,buffer]) => buffer).catch(() => {
-        voiceBuffers.delete(file);
-        return null;
-      }));
-    }
+  const voiceFiles=new Map();
+  A.prefetchVoice=function(key){
+    const file=FF.C.voiceFiles?.[key];if(!file)return Promise.resolve(null);
+    if(!voiceFiles.has(file))voiceFiles.set(file,Promise.all([
+      key==='puzzleOpening'?fetch(FF.asset('assets/audio/puzzle-invitation.json')).then(r=>{if(!r.ok)throw Error('Mouth cues unavailable');return r.json();}).then(d=>voiceCues.set(file,d.mouthCues)):null,
+      fetch(FF.asset(file)).then(r=>{if(!r.ok)throw Error('Voice recording unavailable');return r.arrayBuffer();})
+    ]).then(([,bytes])=>bytes));
+    return voiceFiles.get(file);
+  };
+  A.preloadVoice=function(key){
+    const file=FF.C.voiceFiles?.[key];if(!file)return;
+    if(!ctx)return A.prefetchVoice(key);
+    if(!voiceBuffers.has(file))voiceBuffers.set(file,A.prefetchVoice(key).then(bytes=>ctx.decodeAudioData(bytes.slice(0))));
     return voiceBuffers.get(file);
   };
   A.stopVoice = function () {

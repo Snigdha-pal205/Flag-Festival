@@ -1,0 +1,4 @@
+# Preserve upstream license documents verbatim, including their whitespace.
+assets/fonts/*-license.txt -whitespace
+assets/world/ODbL-LICENSE.txt -whitespace
+dist/assets/*license*.txt -whitespace

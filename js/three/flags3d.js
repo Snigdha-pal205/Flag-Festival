@@ -55,7 +55,7 @@
       const x = c.getContext('2d');
       x.drawImage(im, 0, 0);
       x.globalCompositeOperation = 'source-in'; x.fillStyle = fill; x.fillRect(0, 0, c.width, c.height);
-      x.globalCompositeOperation = 'multiply'; x.drawImage(im, 0, 0);
+      if(!sh.mask){x.globalCompositeOperation = 'multiply'; x.drawImage(im, 0, 0);}
       x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
       tints[k] = c;
     }
