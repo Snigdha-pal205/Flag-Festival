@@ -36,9 +36,9 @@
         F3.Cy(ped, 1.12, 0.11, F3.toy('#523778'), 0, 0.04, 0);
         F3.Cy(ped, 1.05, 0.18, F3.toy('#9567b0'), 0, 0.12, 0).receiveShadow = true;
         F3.Cy(ped, 1.09, 0.07, F3.toy('#fff1dc'), 0, 0.22, 0).receiveShadow = true;
-        const name=F3.label(cn.name,{height:.30,size:96,color:'#513e75',outlineColor:'#fff9ee'});
+        const name=F3.label(cn.name,{height:.30,size:96,color:'#513e75',outlineColor:'#fff9ee',depthTest:false});
         const fit=Math.min(1,1.62/name.scale.x);name.scale.multiplyScalar(fit);
-        name.material.rotation=.20;name.position.set(0,.30,.78);name.userData.platformCountryName=cn.id;ped.add(name);
+        name.material.depthWrite=false;name.renderOrder=6;name.material.rotation=.20;name.position.set(0,.30,.78);name.userData.platformCountryName=cn.id;ped.add(name);
         // the country's flag on a little pole just left of its stand (clear of everything), leaning
         // back towards the camera so the whole flag is seen properly from above
         const fl = F3.flags.add(w, null, cn.flag, 0.62, { poleLen: 1.25, amp: 0.05, maxW: 1.0 });
