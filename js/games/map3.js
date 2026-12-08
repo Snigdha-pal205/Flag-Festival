@@ -18,7 +18,10 @@
       this.onCleanup(()=>{F3.r.localClippingEnabled=clippingBefore;});
       w.onUpdate(()=>{
         const v=this.mapView;board.setView(v.scale,v.x,v.y);
-        this.pieces?.forEach(P=>{P.T.copy(board.center(P.cn.id));});
+        if(this.targetRevision!==board.viewRevision&&this.pieces){
+          this.targetRevision=board.viewRevision;
+          this.pieces.forEach(P=>{P.T.copy(board.center(P.cn.id));});
+        }
       });
       FF.story.progress.hide();
       FF.pip.show(84, 704, 1.0);

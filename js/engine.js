@@ -301,19 +301,28 @@ window.FF = window.FF || {};
         FF.drag.active = st;
         node.classList.add('dragging');
         if (h.start) h.start(p, st);
-        const move = ev => {
-          if (ev.pointerId !== st.id) return;
-          ev.preventDefault();
+        let pendingMove = null;
+        const flushMove = () => {
+          if (!pendingMove) return;
+          const ev=pendingMove; pendingMove=null;
           const q = FF.toLocal(ev);
           st.x = q.x; st.y = q.y;
           if (Math.hypot(q.x - st.sx, q.y - st.sy) > 8) st.moved = true;
           if (h.move) h.move(q, st);
         };
+        const stopMove = FF.addTick(flushMove);
+        const move = ev => {
+          if (ev.pointerId !== st.id) return;
+          ev.preventDefault();
+          pendingMove=ev;
+        };
         const up = ev => {
           if (ev.pointerId !== st.id) return;
+          if(pendingMove){pendingMove=ev;flushMove();}
           finish(ev.type === 'pointercancel');
         };
         const finish = (cancelled, silent) => {
+          stopMove(); pendingMove=null;
           window.removeEventListener('pointermove', move);
           window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', up);

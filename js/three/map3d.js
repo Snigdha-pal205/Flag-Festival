@@ -215,8 +215,10 @@
         clipMap(mapG);
         Object.values(slots).forEach(slot=>slot.children[1]?.userData.setViewScale?.(scale));
       },
-      toWorld(px, py, y) { mapG.updateMatrixWorld(true);return mapG.localToWorld(new T.Vector3(px,(y||0)/k,py)); },
-      toMap(point) { mapG.updateMatrixWorld(true);return mapG.worldToLocal(point.clone()); },
+      // localToWorld/worldToLocal update the ancestors themselves. Forcing the
+      // entire detailed continent hierarchy here repeated that work per marker.
+      toWorld(px, py, y) { return mapG.localToWorld(new T.Vector3(px,(y||0)/k,py)); },
+      toMap(point) { return mapG.worldToLocal(point.clone()); },
       center(id) { const c = G.countries[id]; return api.toWorld(c.cx, c.cy, 0); },
       highlight(id) { Object.entries(slots).forEach(([key, target]) => target.userData.setGlow(key === id)); },
       fill(id) { nodes[id] = M.country(id); mapG.add(nodes[id]);if(api.focusX!==undefined)clipMap(nodes[id]); if (slots[id]) { slots[id].visible = false; delete slots[id]; } if (o.labels !== false) labels[id] = M.label(root, FF.C.countries.find(c => c.id === id), ox, oz, k); return nodes[id]; }

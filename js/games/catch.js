@@ -265,7 +265,7 @@
           if (f.t > 0.7) f.state = 'gone';
         }
       });
-      this.flags = this.flags.filter(f => { if (f.state === 'gone') { w.scene.remove(f.f.group); return false; } return true; });
+      this.flags = this.flags.filter(f => { if (f.state === 'gone') { f.f.dispose(); return false; } return true; });
     }
 
     /* every flag can land in the basket */
@@ -342,7 +342,7 @@
         g.position.set(p0.x + dir * k * 8.5, p0.y + k * 2.0 + Math.sin(k * Math.PI) * 0.6, p0.z + 0.2);
         g.rotation.z = r0 + dir * -k * 5;
         g.scale.setScalar(Math.max(0.001, s0 * (1 - k * 0.4)));
-      }, FF.ease.inOut).then(() => { this.w.scene.remove(g); });
+      }, FF.ease.inOut).then(() => { b.dispose(); });
     }
     /* the wrong flag is lifted out of the basket and carried away by the wind */
     blowAway(f, dir) {

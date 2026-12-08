@@ -573,19 +573,28 @@ window.FF = window.FF || {};
         FF.drag.active = st;
         node.classList.add('dragging');
         if (h.start) h.start(p, st);
-        const move = ev => {
-          if (ev.pointerId !== st.id) return;
-          ev.preventDefault();
+        let pendingMove = null;
+        const flushMove = () => {
+          if (!pendingMove) return;
+          const ev=pendingMove; pendingMove=null;
           const q = FF.toLocal(ev);
           st.x = q.x; st.y = q.y;
           if (Math.hypot(q.x - st.sx, q.y - st.sy) > 8) st.moved = true;
           if (h.move) h.move(q, st);
         };
+        const stopMove = FF.addTick(flushMove);
+        const move = ev => {
+          if (ev.pointerId !== st.id) return;
+          ev.preventDefault();
+          pendingMove=ev;
+        };
         const up = ev => {
           if (ev.pointerId !== st.id) return;
+          if(pendingMove){pendingMove=ev;flushMove();}
           finish(ev.type === 'pointercancel');
         };
         const finish = (cancelled, silent) => {
+          stopMove(); pendingMove=null;
           window.removeEventListener('pointermove', move);
           window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', up);
@@ -6686,6 +6695,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   P.roles = { primary:'sort-mat', secondary:'sort-tray', reference:'reference-panel', prompt:'prompt-panel' };
   const panelAssets = new Set(['board','card',...Object.values(P.roles)]);
   const ART = {};
+  const textureCache = new Map(), panelCache = new Map();
+  P.cacheStats = { textureHits:0, textureMisses:0, panelHits:0 };
+  function trimTextures() {
+    let pixels=0;
+    textureCache.forEach(t=>{pixels+=t.image.width*t.image.height;});
+    if(pixels<=16*1024*1024)return;
+    const active=new Set();
+    FF.three?.active?.scene.traverse(o=>{
+      (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m?.map)active.add(m.map);});
+    });
+    for(const [key,t] of textureCache){
+      if(pixels<=16*1024*1024||textureCache.size<=1)break;
+      if(active.has(t))continue;
+      pixels-=t.image.width*t.image.height;textureCache.delete(key);t.dispose();
+    }
+  }
   P.load = function () {
     if (!this.loading) this.loading = fetch(FF.asset('assets/ui/art.json')).then(r => {
       if (!r.ok) throw Error('Game artwork manifest could not load'); return r.json();
@@ -6733,15 +6758,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const role=Object.keys(P.roles).find(role=>P.roles[role]===name);
       if(role)g.setAttribute('data-board-role',role);
       const edge=Math.min(({primary:24,secondary:18,reference:14,prompt:12})[role]||12,w*.2,h*.2);
-      // Rasterize the slices together: separate SVG viewports left visible seams.
-      const canvas=document.createElement('canvas');canvas.width=Math.ceil(w*2);canvas.height=Math.ceil(h*2);
+      // Rasterize once at the actual display density and reuse identical panels.
+      const density=Math.max(2,Math.min(3,Math.ceil((FF.svg.getBoundingClientRect().height/720)*(window.devicePixelRatio||1)*4)/4));
+      const key=[name,w,h,edge,density].join(':');
+      if(panelCache.has(key)){
+        P.cacheStats.panelHits++;
+        FF.el('image',{x,y,width:w,height:h,href:panelCache.get(key),preserveAspectRatio:'none'},g);return;
+      }
+      const canvas=document.createElement('canvas');canvas.width=Math.ceil(w*density);canvas.height=Math.ceil(h*density);
       const ctx=canvas.getContext('2d');
-      backing(ctx,name,canvas.width,canvas.height,edge*2);
-      slices(name,canvas.width,canvas.height,edge*2).forEach(s=>{
+      backing(ctx,name,canvas.width,canvas.height,edge*density);
+      slices(name,canvas.width,canvas.height,edge*density).forEach(s=>{
         const x0=Math.round(s.x),y0=Math.round(s.y),x1=Math.round(s.x+s.w),y1=Math.round(s.y+s.h);
         ctx.drawImage(P.images[name],s.sx,s.sy,s.sw,s.sh,x0,y0,x1-x0,y1-y0);
       });
-      FF.el('image',{x,y,width:w,height:h,href:canvas.toDataURL('image/png'),preserveAspectRatio:'none'},g);
+      const href=canvas.toDataURL('image/png');panelCache.set(key,href);
+      if(panelCache.size>16)panelCache.delete(panelCache.keys().next().value);
+      FF.el('image',{x,y,width:w,height:h,href,preserveAspectRatio:'none'},g);
     };
     if(this.images[name])render();else this.load().then(render);
     return g;
@@ -6755,8 +6788,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return g;
   };
   P.texture = function (name,w=1024,h=512,frameOnly=false,edge=Math.min(w,h)*.08) {
+    const key=[name,w,h,frameOnly,edge.toFixed(3)].join(':');
+    if(textureCache.has(key)){
+      const texture=textureCache.get(key);textureCache.delete(key);textureCache.set(key,texture);
+      P.cacheStats.textureHits++;return texture;
+    }
+    P.cacheStats.textureMisses++;
     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
+    texture.userData.keep=true;textureCache.set(key,texture);trimTextures();
     const draw=()=>{
       const ctx=canvas.getContext('2d'),a=ART[name],b=a.bounds;
       if(panelAssets.has(name)&&!frameOnly)backing(ctx,name,w,h,edge);
@@ -7801,6 +7841,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     setTex(t) { this.mat.map = t; this.mat.needsUpdate = true; }
     setMode(mode) { this.setTex(FL.tex(this.id, mode)); }
+    dispose() {
+      if(this.disposed)return;this.disposed=true;this._stop?.();
+      this.group.removeFromParent();
+      this.group.traverse(o=>{
+        if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();
+        (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
+          if(!m?.userData.own)return;
+          if(m.map&&!m.map.userData.keep)m.map.dispose();m.dispose();
+        });
+      });
+    }
     update(dt) {
       this.t += dt * this.speed;
       // nothing to do for a flag that isn't waving or can't be seen
@@ -7827,7 +7878,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   FL.add = function (w, parent, id, height, o) {
     const f = new Flag3D(id, height, o);
     (parent || w.scene).add(f.group);
-    w.onUpdate(dt => f.update(dt));
+    f._stop = w.onUpdate(dt => f.update(dt));
     return f;
   };
 
@@ -8557,8 +8608,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         clipMap(mapG);
         Object.values(slots).forEach(slot=>slot.children[1]?.userData.setViewScale?.(scale));
       },
-      toWorld(px, py, y) { mapG.updateMatrixWorld(true);return mapG.localToWorld(new T.Vector3(px,(y||0)/k,py)); },
-      toMap(point) { mapG.updateMatrixWorld(true);return mapG.worldToLocal(point.clone()); },
+      // localToWorld/worldToLocal update the ancestors themselves. Forcing the
+      // entire detailed continent hierarchy here repeated that work per marker.
+      toWorld(px, py, y) { return mapG.localToWorld(new T.Vector3(px,(y||0)/k,py)); },
+      toMap(point) { return mapG.worldToLocal(point.clone()); },
       center(id) { const c = G.countries[id]; return api.toWorld(c.cx, c.cy, 0); },
       highlight(id) { Object.entries(slots).forEach(([key, target]) => target.userData.setGlow(key === id)); },
       fill(id) { nodes[id] = M.country(id); mapG.add(nodes[id]);if(api.focusX!==undefined)clipMap(nodes[id]); if (slots[id]) { slots[id].visible = false; delete slots[id]; } if (o.labels !== false) labels[id] = M.label(root, FF.C.countries.find(c => c.id === id), ox, oz, k); return nodes[id]; }
@@ -9243,7 +9296,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       this.handlers = h;
       if (this._inputOn) return;
       this._inputOn = true;
-      let downId = null;
+      let downId = null, pendingMove = null;
+      const flushMove = () => {
+        if (!pendingMove || downId === null) return;
+        const e = pendingMove; pendingMove = null;
+        this.handlers?.move?.(FF.toLocal(e), e);
+      };
+      this.onCleanup(FF.addTick(flushMove));
       this.listen(FF.svg, 'pointerdown', e => {
         if (downId !== null || FF.drag.active) return;
         const p = FF.toLocal(e);
@@ -9251,8 +9310,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         const used = this.handlers && this.handlers.down && this.handlers.down(p, e);
         if (!used) { this.pokeAt(p); downId = null; }
       });
-      this.listen(window, 'pointermove', e => { if (e.pointerId !== downId) return; e.preventDefault(); this.handlers && this.handlers.move && this.handlers.move(FF.toLocal(e), e); }, { passive: false });
-      const up = e => { if (e.pointerId !== downId) return; downId = null; this.handlers && this.handlers.up && this.handlers.up(FF.toLocal(e), e); };
+      this.listen(window, 'pointermove', e => { if (e.pointerId !== downId) return; e.preventDefault(); pendingMove=e; }, { passive: false });
+      const up = e => { if (e.pointerId !== downId) return; if(pendingMove){pendingMove=e;flushMove();} downId = null; this.handlers && this.handlers.up && this.handlers.up(FF.toLocal(e), e); };
       this.listen(window, 'pointerup', up);
       this.listen(window, 'pointercancel', up);
     }
@@ -10549,7 +10608,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (f.t > 0.7) f.state = 'gone';
         }
       });
-      this.flags = this.flags.filter(f => { if (f.state === 'gone') { w.scene.remove(f.f.group); return false; } return true; });
+      this.flags = this.flags.filter(f => { if (f.state === 'gone') { f.f.dispose(); return false; } return true; });
     }
 
     /* every flag can land in the basket */
@@ -10626,7 +10685,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         g.position.set(p0.x + dir * k * 8.5, p0.y + k * 2.0 + Math.sin(k * Math.PI) * 0.6, p0.z + 0.2);
         g.rotation.z = r0 + dir * -k * 5;
         g.scale.setScalar(Math.max(0.001, s0 * (1 - k * 0.4)));
-      }, FF.ease.inOut).then(() => { this.w.scene.remove(g); });
+      }, FF.ease.inOut).then(() => { b.dispose(); });
     }
     /* the wrong flag is lifted out of the basket and carried away by the wind */
     blowAway(f, dir) {
@@ -11152,7 +11211,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       this.onCleanup(()=>{F3.r.localClippingEnabled=clippingBefore;});
       w.onUpdate(()=>{
         const v=this.mapView;board.setView(v.scale,v.x,v.y);
-        this.pieces?.forEach(P=>{P.T.copy(board.center(P.cn.id));});
+        if(this.targetRevision!==board.viewRevision&&this.pieces){
+          this.targetRevision=board.viewRevision;
+          this.pieces.forEach(P=>{P.T.copy(board.center(P.cn.id));});
+        }
       });
       FF.story.progress.hide();
       FF.pip.show(84, 704, 1.0);

@@ -6,6 +6,22 @@
   P.roles = { primary:'sort-mat', secondary:'sort-tray', reference:'reference-panel', prompt:'prompt-panel' };
   const panelAssets = new Set(['board','card',...Object.values(P.roles)]);
   const ART = {};
+  const textureCache = new Map(), panelCache = new Map();
+  P.cacheStats = { textureHits:0, textureMisses:0, panelHits:0 };
+  function trimTextures() {
+    let pixels=0;
+    textureCache.forEach(t=>{pixels+=t.image.width*t.image.height;});
+    if(pixels<=16*1024*1024)return;
+    const active=new Set();
+    FF.three?.active?.scene.traverse(o=>{
+      (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m?.map)active.add(m.map);});
+    });
+    for(const [key,t] of textureCache){
+      if(pixels<=16*1024*1024||textureCache.size<=1)break;
+      if(active.has(t))continue;
+      pixels-=t.image.width*t.image.height;textureCache.delete(key);t.dispose();
+    }
+  }
   P.load = function () {
     if (!this.loading) this.loading = fetch(FF.asset('assets/ui/art.json')).then(r => {
       if (!r.ok) throw Error('Game artwork manifest could not load'); return r.json();
@@ -53,15 +69,23 @@
       const role=Object.keys(P.roles).find(role=>P.roles[role]===name);
       if(role)g.setAttribute('data-board-role',role);
       const edge=Math.min(({primary:24,secondary:18,reference:14,prompt:12})[role]||12,w*.2,h*.2);
-      // Rasterize the slices together: separate SVG viewports left visible seams.
-      const canvas=document.createElement('canvas');canvas.width=Math.ceil(w*2);canvas.height=Math.ceil(h*2);
+      // Rasterize once at the actual display density and reuse identical panels.
+      const density=Math.max(2,Math.min(3,Math.ceil((FF.svg.getBoundingClientRect().height/720)*(window.devicePixelRatio||1)*4)/4));
+      const key=[name,w,h,edge,density].join(':');
+      if(panelCache.has(key)){
+        P.cacheStats.panelHits++;
+        FF.el('image',{x,y,width:w,height:h,href:panelCache.get(key),preserveAspectRatio:'none'},g);return;
+      }
+      const canvas=document.createElement('canvas');canvas.width=Math.ceil(w*density);canvas.height=Math.ceil(h*density);
       const ctx=canvas.getContext('2d');
-      backing(ctx,name,canvas.width,canvas.height,edge*2);
-      slices(name,canvas.width,canvas.height,edge*2).forEach(s=>{
+      backing(ctx,name,canvas.width,canvas.height,edge*density);
+      slices(name,canvas.width,canvas.height,edge*density).forEach(s=>{
         const x0=Math.round(s.x),y0=Math.round(s.y),x1=Math.round(s.x+s.w),y1=Math.round(s.y+s.h);
         ctx.drawImage(P.images[name],s.sx,s.sy,s.sw,s.sh,x0,y0,x1-x0,y1-y0);
       });
-      FF.el('image',{x,y,width:w,height:h,href:canvas.toDataURL('image/png'),preserveAspectRatio:'none'},g);
+      const href=canvas.toDataURL('image/png');panelCache.set(key,href);
+      if(panelCache.size>16)panelCache.delete(panelCache.keys().next().value);
+      FF.el('image',{x,y,width:w,height:h,href,preserveAspectRatio:'none'},g);
     };
     if(this.images[name])render();else this.load().then(render);
     return g;
@@ -75,8 +99,15 @@
     return g;
   };
   P.texture = function (name,w=1024,h=512,frameOnly=false,edge=Math.min(w,h)*.08) {
+    const key=[name,w,h,frameOnly,edge.toFixed(3)].join(':');
+    if(textureCache.has(key)){
+      const texture=textureCache.get(key);textureCache.delete(key);textureCache.set(key,texture);
+      P.cacheStats.textureHits++;return texture;
+    }
+    P.cacheStats.textureMisses++;
     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
+    texture.userData.keep=true;textureCache.set(key,texture);trimTextures();
     const draw=()=>{
       const ctx=canvas.getContext('2d'),a=ART[name],b=a.bounds;
       if(panelAssets.has(name)&&!frameOnly)backing(ctx,name,w,h,edge);

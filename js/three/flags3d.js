@@ -296,6 +296,17 @@
     }
     setTex(t) { this.mat.map = t; this.mat.needsUpdate = true; }
     setMode(mode) { this.setTex(FL.tex(this.id, mode)); }
+    dispose() {
+      if(this.disposed)return;this.disposed=true;this._stop?.();
+      this.group.removeFromParent();
+      this.group.traverse(o=>{
+        if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();
+        (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
+          if(!m?.userData.own)return;
+          if(m.map&&!m.map.userData.keep)m.map.dispose();m.dispose();
+        });
+      });
+    }
     update(dt) {
       this.t += dt * this.speed;
       // nothing to do for a flag that isn't waving or can't be seen
@@ -322,7 +333,7 @@
   FL.add = function (w, parent, id, height, o) {
     const f = new Flag3D(id, height, o);
     (parent || w.scene).add(f.group);
-    w.onUpdate(dt => f.update(dt));
+    f._stop = w.onUpdate(dt => f.update(dt));
     return f;
   };
 

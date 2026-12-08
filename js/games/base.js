@@ -23,7 +23,13 @@
       this.handlers = h;
       if (this._inputOn) return;
       this._inputOn = true;
-      let downId = null;
+      let downId = null, pendingMove = null;
+      const flushMove = () => {
+        if (!pendingMove || downId === null) return;
+        const e = pendingMove; pendingMove = null;
+        this.handlers?.move?.(FF.toLocal(e), e);
+      };
+      this.onCleanup(FF.addTick(flushMove));
       this.listen(FF.svg, 'pointerdown', e => {
         if (downId !== null || FF.drag.active) return;
         const p = FF.toLocal(e);
@@ -31,8 +37,8 @@
         const used = this.handlers && this.handlers.down && this.handlers.down(p, e);
         if (!used) { this.pokeAt(p); downId = null; }
       });
-      this.listen(window, 'pointermove', e => { if (e.pointerId !== downId) return; e.preventDefault(); this.handlers && this.handlers.move && this.handlers.move(FF.toLocal(e), e); }, { passive: false });
-      const up = e => { if (e.pointerId !== downId) return; downId = null; this.handlers && this.handlers.up && this.handlers.up(FF.toLocal(e), e); };
+      this.listen(window, 'pointermove', e => { if (e.pointerId !== downId) return; e.preventDefault(); pendingMove=e; }, { passive: false });
+      const up = e => { if (e.pointerId !== downId) return; if(pendingMove){pendingMove=e;flushMove();} downId = null; this.handlers && this.handlers.up && this.handlers.up(FF.toLocal(e), e); };
       this.listen(window, 'pointerup', up);
       this.listen(window, 'pointercancel', up);
     }
