@@ -1,4 +1,4 @@
-import{limbFields as legacyFields,LEG_SHIFT}from'./sparky-runtime-character-upgrade-12-sparky-final-limb-field-53a682d1d731-3277224446.js';
+import{limbFields as legacyFields,LEG_SHIFT}from'./sparky-runtime-character-upgrade-12-sparky-final-limb-field-53a682d1d731-b04625810d.js';
 export{LEG_SHIFT};
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const REST={L:[[-27,106],[-28,74],[-32,55]],R:[[26,106],[28,74],[32,55]]};

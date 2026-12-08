@@ -1,10 +1,10 @@
-import{holdingHands}from'./sparky-runtime-character-upgrade-12-sparky-final-holding-hands-e9108fc82c53-3277224446.js';
-import{fitFacePoint,mouthForSpeech}from'./sparky-runtime-character-upgrade-12-sparky-final-face-reference-fit-eed3d015e948-3277224446.js';
-import{makeShorts}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-shorts-v2-a8ae62e9b25c-3277224446.js';
-import{makeTwoPartArms}from'./sparky-runtime-character-upgrade-12-sparky-final-continuous-sleeve-garment-7cff52c3b999-3277224446.js';
-import{makePropLayer}from'./sparky-runtime-character-upgrade-12-sparky-final-prop-layer-5b37751ec368-3277224446.js';
-import{group}from'./sparky-runtime-character-upgrade-09-lucas-shape-first-shape-profile-5d99e8a3c53c-3277224446.js';
-import{makeSilhouetteProfile}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-geometry-ccb0c99a593d-3277224446.js';
+import{holdingHands}from'./sparky-runtime-character-upgrade-12-sparky-final-holding-hands-e9108fc82c53-b04625810d.js';
+import{fitFacePoint,mouthForSpeech}from'./sparky-runtime-character-upgrade-12-sparky-final-face-reference-fit-eed3d015e948-b04625810d.js';
+import{makeShorts}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-shorts-v2-a8ae62e9b25c-b04625810d.js';
+import{makeTwoPartArms}from'./sparky-runtime-character-upgrade-12-sparky-final-continuous-sleeve-garment-7cff52c3b999-b04625810d.js';
+import{makePropLayer}from'./sparky-runtime-character-upgrade-12-sparky-final-prop-layer-5b37751ec368-b04625810d.js';
+import{group}from'./sparky-runtime-character-upgrade-09-lucas-shape-first-shape-profile-5d99e8a3c53c-b04625810d.js';
+import{makeSilhouetteProfile}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-geometry-ccb0c99a593d-b04625810d.js';
 function bary(p,a,b,c){const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(d)<1e-9)return null;const x=((b[1]-c[1])*(p[0]-c[0])+(c[0]-b[0])*(p[1]-c[1]))/d,y=((c[1]-a[1])*(p[0]-c[0])+(a[0]-c[0])*(p[1]-c[1]))/d;return[x,y,1-x-y]}
 // Colour correction measured on flat patches of Target-Cropped.png (shirt already matches).
 const COLOR_FIX={Shorts:[.93,.93,.893],Leg_L:[1,.935,1],Leg_R:[1,.935,1],Arm_L:[1,.94,1],Arm_R:[1,.94,1]};
@@ -144,11 +144,11 @@ export function makePaintedProfile(S,sourceData,model,atlas,registration,propAtl
 }
 export async function installPaintedProfile(player,settings){
  const am=player.instance.assetManager;
- const paths=['./sparky-runtime-character-upgrade-12-sparky-final-sparky-painted-824654baeca2-3277224446.atlas','./sparky-runtime-character-upgrade-12-sparky-final-native-props-c4e5cec8b75d-3277224446.atlas','./sparky-runtime-character-upgrade-12-sparky-final-sleevefeather-3a8194ff82db-3277224446.atlas','./sparky-runtime-character-upgrade-12-sparky-final-shirt-redraw-v2-470591848afa-3277224446.atlas','./sparky-runtime-character-upgrade-12-sparky-final-measured-arms-v1-a2b45a386afd-3277224446.atlas','./sparky-runtime-character-upgrade-12-sparky-final-unified-shirt-v2-5f1517b87d6e-3277224446.atlas','./sparky-runtime-character-upgrade-12-sparky-final-shorts-redraw-v3-a9f031efed6c-3277224446.atlas','./sparky-runtime-character-upgrade-12-sparky-final-reference-iris-v1-559c2ab34384-3277224446.atlas','./sparky-runtime-character-upgrade-12-sparky-final-glove-gloss-v1-2c7d7da75867-3277224446.atlas'];
+ const paths=['./sparky-runtime-character-upgrade-12-sparky-final-sparky-painted-824654baeca2-b04625810d.atlas','./sparky-runtime-character-upgrade-12-sparky-final-native-props-c4e5cec8b75d-b04625810d.atlas','./sparky-runtime-character-upgrade-12-sparky-final-sleevefeather-3a8194ff82db-b04625810d.atlas','./sparky-runtime-character-upgrade-12-sparky-final-shirt-redraw-v2-470591848afa-b04625810d.atlas','./sparky-runtime-character-upgrade-12-sparky-final-measured-arms-v1-a2b45a386afd-b04625810d.atlas','./sparky-runtime-character-upgrade-12-sparky-final-unified-shirt-v2-5f1517b87d6e-b04625810d.atlas','./sparky-runtime-character-upgrade-12-sparky-final-shorts-redraw-v3-a9f031efed6c-b04625810d.atlas','./sparky-runtime-character-upgrade-12-sparky-final-reference-iris-v1-559c2ab34384-b04625810d.atlas','./sparky-runtime-character-upgrade-12-sparky-final-glove-gloss-v1-2c7d7da75867-b04625810d.atlas'];
  const [url,propUrl,featherUrl,shirtUrl,armUrl,garmentUrl,shortsUrl,irisUrl,glossUrl]=paths.map(path=>new URL(path,import.meta.url).href);
  const [,model,reg]=await Promise.all([
   Promise.all([url,propUrl,featherUrl,shirtUrl,armUrl,garmentUrl,shortsUrl,irisUrl,glossUrl].map(path=>new Promise((ok,no)=>am.loadTextureAtlas(path,ok,(_,e)=>no(Error(String(e))))))),
-  fetch(new URL('./sparky-runtime-character-upgrade-12-sparky-final-mesh-model-b29108d6bea4-3277224446.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Mesh data unavailable');return r.json();}),
-  fetch(new URL('./sparky-runtime-character-upgrade-12-sparky-final-paint-registration-34cac3a3dd8d-3277224446.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Paint registration unavailable');return r.json();})
+  fetch(new URL('./sparky-runtime-character-upgrade-12-sparky-final-mesh-model-b29108d6bea4-b04625810d.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Mesh data unavailable');return r.json();}),
+  fetch(new URL('./sparky-runtime-character-upgrade-12-sparky-final-paint-registration-34cac3a3dd8d-b04625810d.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Paint registration unavailable');return r.json();})
  ]);
  const profile=makePaintedProfile(spine,player.data,model,am.get(url),reg,am.get(propUrl),am.get(featherUrl),am.get(shirtUrl),am.get(armUrl),am.get(garmentUrl),am.get(shortsUrl),am.get(irisUrl),am.get(glossUrl));player.referenceAdapter=v=>profile.sample(v,settings());player.outline={radius:1.8,color:'#191a2b',include:n=>!/^(Shorts$|Head$|ArmholeSeam|Neck$|NeckShade$|EyeWhite|Iris|EyeClosed|EyeHalf|Brow|Mouth|Nose|Prop:)/.test(n)};const c=player.instance;c.renderer.camera.position.set(0,201.5,0);c.renderer.camera.viewportWidth=360;c.renderer.camera.viewportHeight=450;c.renderer.camera.update();return profile;}

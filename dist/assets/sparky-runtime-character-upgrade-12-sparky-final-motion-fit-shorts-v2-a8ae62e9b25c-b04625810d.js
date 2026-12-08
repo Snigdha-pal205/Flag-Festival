@@ -1,4 +1,4 @@
-import{limbFields}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-field-6c2db03cc815-3277224446.js';
+import{limbFields}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-field-6c2db03cc815-b04625810d.js';
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 // Fixed artwork registration: opaque silhouette width 94, height 45.5 rig units.

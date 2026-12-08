@@ -12,7 +12,7 @@
       const w = this.setWorld(new F3.World({ cam: [0.6, 10.6, 6.9], look: [0.6, 0, 0.75], fov: 42, sun: [3, 14, 7], shadowExt: 10, bg: 'ocean.jpg', focus: true, shadowGround: -0.34 }));
       const ids = this.args.countries.map(c => c.id);
       const k = this.k = 0.0105;
-      const board = this.board = F3.mapkit.board(w, { x: -1.75, z: 0.55, k, missing: ids, labels: false, glow: false });
+      const board = this.board = F3.mapkit.board(w, { x: -1.75, z: 0.55, k, missing: ids, labels: true, glow: false });
       this.mapView={scale:1,x:board.width/2,y:board.height/2};
       const clippingBefore=F3.r.localClippingEnabled;F3.r.localClippingEnabled=true;
       this.onCleanup(()=>{F3.r.localClippingEnabled=clippingBefore;});
@@ -36,6 +36,9 @@
         F3.Cy(ped, 1.12, 0.11, F3.toy('#523778'), 0, 0.04, 0);
         F3.Cy(ped, 1.05, 0.18, F3.toy('#9567b0'), 0, 0.12, 0).receiveShadow = true;
         F3.Cy(ped, 1.09, 0.07, F3.toy('#fff1dc'), 0, 0.22, 0).receiveShadow = true;
+        const name=F3.label(cn.name,{height:.30,size:96,color:'#513e75',outlineColor:'#fff9ee'});
+        const fit=Math.min(1,1.62/name.scale.x);name.scale.multiplyScalar(fit);
+        name.material.rotation=.20;name.position.set(0,.30,.78);name.userData.platformCountryName=cn.id;ped.add(name);
         // the country's flag on a little pole just left of its stand (clear of everything), leaning
         // back towards the camera so the whole flag is seen properly from above
         const fl = F3.flags.add(w, null, cn.flag, 0.62, { poleLen: 1.25, amp: 0.05, maxW: 1.0 });
@@ -266,6 +269,9 @@
         this.reaction(P.T,'snap');
         w.scene.remove(P.g);
         const node = this.board.fill(P.cn.id);
+        const label=this.board.labels[P.cn.id];
+        if(label){label.material.opacity=0;label.scale.setScalar(.7);this.tween(.48,k=>{label.material.opacity=k;label.scale.setScalar(.7+.3*k);},FF.ease.out);}
+
         this.tween(0.4, kk => node.scale.y = 1 + Math.sin(kk * Math.PI) * 0.35);
         F3.burst(w, P.T.clone().setY(0.4), ['#ffd23f', '#ff4d6d', '#3d9bff', '#7cdb5a'], 22, 3.2);
         P.landed = true;

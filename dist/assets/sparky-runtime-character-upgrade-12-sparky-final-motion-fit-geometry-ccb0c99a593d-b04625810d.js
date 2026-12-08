@@ -1,5 +1,5 @@
-import{limbFields,LEG_SHIFT}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-field-6c2db03cc815-3277224446.js';
-import{makeShapeProfile}from'./sparky-runtime-character-upgrade-12-sparky-final-shape-profile-35af74551693-3277224446.js';
+import{limbFields,LEG_SHIFT}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-field-6c2db03cc815-b04625810d.js';
+import{makeShapeProfile}from'./sparky-runtime-character-upgrade-12-sparky-final-shape-profile-35af74551693-b04625810d.js';
 const GROUPS={Head:'head',Neck:'neck',Torso:'torso',Shorts:'waist',Arm_L:'armL',Arm_R:'armR',Hand_L:'handL',Hand_R:'handR',Leg_L:'legL',Leg_R:'legR',Foot_L:'footL',Foot_R:'footR',Sock_L:'footL',Sock_R:'footR',Sleeve_L:'armL',Sleeve_R:'armR'};
 const ORDER=['Leg_L','Leg_R','Sock_L','Sock_R','Foot_L','Foot_R','Shorts','Arm_L','Arm_R','Sleeve_L','Sleeve_R','Neck','Torso','Head','ForearmFront_L','ForearmFront_R','Hand_L','Hand_R'];
 const SHOE={sx:.965,sy:1.0645,base:3.5,y0:5},SLEEVE_SCALE=1.2,SHORTS_WAIST=112,SHORTS_HEM=90,SHORTS_CROTCH=7;
@@ -84,4 +84,4 @@ export function makeSilhouetteProfile(S,sourceData,model,region){
  }
  return{sample,data,fitted};
 }
-export async function installSilhouetteProfile(player,settings){const url=new URL('./material.atlas',import.meta.url).href,am=player.instance.assetManager;await new Promise((ok,no)=>am.loadTextureAtlas(url,ok,(_,e)=>no(Error(String(e)))));const model=await(await fetch(new URL('./sparky-runtime-character-upgrade-12-sparky-final-mesh-model-b29108d6bea4-3277224446.json',import.meta.url))).json(),profile=makeSilhouetteProfile(spine,player.data,model,am.get(url).findRegion('white'));player.referenceAdapter=v=>profile.sample(v,settings());const c=player.instance;c.renderer.camera.position.set(0,201.5,0);c.renderer.camera.viewportWidth=360;c.renderer.camera.viewportHeight=450;c.renderer.camera.update();return profile;}
+export async function installSilhouetteProfile(player,settings){const url=new URL('./material.atlas',import.meta.url).href,am=player.instance.assetManager;await new Promise((ok,no)=>am.loadTextureAtlas(url,ok,(_,e)=>no(Error(String(e)))));const model=await(await fetch(new URL('./sparky-runtime-character-upgrade-12-sparky-final-mesh-model-b29108d6bea4-b04625810d.json',import.meta.url))).json(),profile=makeSilhouetteProfile(spine,player.data,model,am.get(url).findRegion('white'));player.referenceAdapter=v=>profile.sample(v,settings());const c=player.instance;c.renderer.camera.position.set(0,201.5,0);c.renderer.camera.viewportWidth=360;c.renderer.camera.viewportHeight=450;c.renderer.camera.update();return profile;}

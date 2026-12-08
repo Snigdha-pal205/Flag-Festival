@@ -1,6 +1,4 @@
-/* Flag Festival — sound: made-in-browser craft sounds, 3 music loops, and spoken lines.
-   Voice: a recorded file from FF_CONTENT.voiceFiles if present, else the browser's
-   Indian English voice (en-IN), warm and a little higher for Pip.                       */
+/* Flag Festival — sound effects and an original continuous instrumental score. */
 (function (FF) {
   'use strict';
   const A = FF.audio = {};
@@ -20,13 +18,14 @@
     comp.threshold.value = -14; comp.ratio.value = 4;
     comp.connect(master);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(comp);
-    musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? 0.16 : 0; musicBus.connect(comp);
+    musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? 0.20 : 0; musicBus.connect(comp);
     // 2 s of white noise, reused
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const ch = noiseBuf.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
     if (ctx.state === 'suspended') ctx.resume();
     A.ready = true;
+    playMusic();
     if (A.voiceEnabled) {
       pickVoice();
       // Only unlock speech when voice-over is enabled.
@@ -173,82 +172,53 @@
   }
   A.sfx = function (name, arg) { if (!ctx) return; try { S[name] && S[name](arg); } catch (e) { /* ignore */ } };
 
-  /* ---------- music: small sequencer, Bhupali-like pentatonic, dhol + plucked strings ---------- */
-  const SC = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81]; // C D E G A C' D' E' G' A'
-  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  const SONGS = {
-    festival: { bpm: 108, // 8ths
-      mel: [5, -1, 4, 3, 4, -1, 5, 6, 7, -1, 6, 5, 4, -1, -1, -1, 3, 4, 5, 4, 3, 2, 1, 2, 3, -1, 2, 1, 0, -1, -1, -1,
-        5, -1, 4, 3, 4, -1, 5, 6, 7, -1, 8, 7, 6, -1, 5, -1, 4, 5, 6, 5, 4, 3, 2, 3, 0, -1, -1, -1, -1, -1, -1, -1],
-      bass: [48, 48, 55, 55, 57, 57, 55, 55, 48, 48, 55, 55, 53, 53, 48, 48],
-      drum: 'D.t.D.tt D.t.Dtt.', inst: 'pluck', vol: 1 },
-    calm: { bpm: 84,
-      mel: [2, -1, 4, -1, 3, -1, 2, -1, 1, -1, 3, -1, 2, -1, -1, -1, 0, -1, 2, -1, 4, -1, 5, -1, 4, -1, 3, -1, 2, -1, -1, -1],
-      bass: [48, 48, 45, 45, 41, 41, 43, 43],
-      drum: 'D.......t.......', inst: 'soft', vol: 0.7 },
-    parade: { bpm: 120,
-      mel: [5, 5, 7, 5, 8, -1, 7, -1, 6, 6, 5, 4, 5, -1, -1, -1, 4, 4, 5, 4, 3, -1, 2, -1, 3, 4, 3, 2, 0, -1, -1, -1,
-        5, 5, 7, 5, 8, -1, 9, -1, 8, 7, 6, 5, 6, -1, -1, -1, 7, 6, 5, 4, 3, 4, 5, 3, 5, -1, 4, 2, 0, -1, -1, -1],
-      bass: [48, 55, 48, 55, 53, 57, 55, 55, 48, 55, 48, 55, 53, 55, 48, 48],
-      drum: 'DtDtDttt DtDtDtTT', inst: 'brass', vol: 1.1 }
-  };
-  let song = null, songName = null, step = 0, nextT = 0, timer = null;
-  function playNote(inst, m, when, dur) {
-    const f = mtof(m);
-    const w = when - T();
-    if (inst === 'pluck') {
-      tone({ f, dur: dur * 1.6, vol: 0.22, type: 'triangle', when: w, bus: musicBus });
-      tone({ f: f * 2, dur: dur * 0.6, vol: 0.06, type: 'sawtooth', lp: 2200, when: w, bus: musicBus });
-    } else if (inst === 'soft') {
-      tone({ f, dur: dur * 2.4, vol: 0.16, type: 'sine', attack: 0.06, when: w, bus: musicBus, vib: 5, vibAmt: 2 });
-    } else {
-      tone({ f, dur: dur * 0.95, vol: 0.13, type: 'sawtooth', lp: 1500, attack: 0.02, when: w, bus: musicBus, vib: 6, vibAmt: 3 });
-      tone({ f: f / 2, dur: dur * 0.95, vol: 0.06, type: 'square', lp: 900, attack: 0.02, when: w, bus: musicBus });
+  /* Original, pre-rendered instrumental: one native decoder, no music timer. */
+  let musicElement = null, musicSource = null, musicLoading = null, songName = null;
+  function connectMusic() {
+    if (ctx && musicElement && !musicSource) {
+      musicSource = ctx.createMediaElementSource(musicElement);
+      musicSource.connect(musicBus);
     }
   }
-  function schedule() {
-    if (!song || !ctx) return;
-    const spb = 60 / song.bpm / 2; // seconds per 8th
-    while (nextT < T() + 0.25) {
-      const mi = song.mel[step % song.mel.length];
-      if (mi >= 0) playNote(song.inst, SC[mi], nextT, spb);
-      if (step % 2 === 0) {
-        const b = song.bass[(step / 2) % song.bass.length];
-        tone({ f: mtof(b), dur: spb * 1.8, vol: 0.18 * song.vol, type: 'triangle', when: nextT - T(), bus: musicBus, lp: 600 });
-      }
-      const ds = song.drum.replace(/ /g, '');
-      const dc = ds[step % ds.length];
-      const w = nextT - T();
-      if (dc === 'D') dhol(w, 0.7 * song.vol, false, musicBus);
-      else if (dc === 't') dhol(w, 0.5 * song.vol, true, musicBus);
-      else if (dc === 'T') dhol(w, 0.8 * song.vol, true, musicBus);
-      nextT += spb; step++;
-    }
+  function playMusic() {
+    if (!ctx || !musicOn || !songName || !musicElement) return;
+    connectMusic();
+    // Activity changes keep the same playback position.
+    if (musicElement.paused) musicElement.play().catch(() => {});
   }
-  // drums for music go to the music bus
-  const _dhol = dhol;
-  dhol = function (when, vol, high, bus) { // eslint-disable-line no-func-assign
-    if (!ctx) return;
-    if (bus) {
-      if (high) { noise({ f: 1800, dur: 0.07, vol: 0.22 * vol, q: 1.5, when, bus }); }
-      else { tone({ f: 110, f2: 50, dur: 0.3, vol: 0.6 * vol, when, type: 'sine', bus }); }
-    } else _dhol(when, vol, high);
+  A.preloadMusic = function () {
+    if (!musicLoading) {
+      musicLoading = fetch(FF.asset('assets/audio/flags-together.mp3'))
+        .then(response => { if (!response.ok) throw Error('Music download failed'); return response.blob(); })
+        .then(blob => {
+          musicElement = new Audio(URL.createObjectURL(blob));
+          musicElement.loop = true;
+          musicElement.preload = 'auto';
+          musicElement.load();
+          connectMusic();
+          playMusic();
+        }).catch(error => { musicLoading = null; console.warn('Background music unavailable', error); });
+    }
+    return musicLoading;
   };
   A.music = function (name) {
-    if (!ctx) { songName = name; return; }
-    if (songName === name && timer) return;
-    songName = name; song = SONGS[name] || null; step = 0; nextT = T() + 0.1;
-    if (timer) clearInterval(timer);
-    timer = song ? setInterval(schedule, 60) : null;
+    songName = name;
+    if (musicElement) playMusic();
+    else A.preloadMusic();
   };
-  A.stopMusic = function () { if (timer) clearInterval(timer); timer = null; song = null; songName = null; };
+  A.stopMusic = function () {
+    songName = null;
+    if (musicElement) { musicElement.pause(); musicElement.currentTime = 0; }
+  };
   A.setMusicOn = function (on) {
-    musicOn = on;
-    if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.16 : 0, T(), 0.1);
+    musicOn = !!on;
+    if (musicBus) musicBus.gain.setTargetAtTime(on ? 0.20 : 0, T(), 0.1);
+    if (!on && musicElement) musicElement.pause();
+    else playMusic();
   };
   A.isMusicOn = () => musicOn;
   A.isUnlocked = () => !!ctx && ctx.state === 'running';
-  A.duck = function (on) { if (musicBus && musicOn) musicBus.gain.setTargetAtTime(on ? 0.07 : 0.16, T(), 0.15); };
+  A.duck = function (on) { if (musicBus && musicOn) musicBus.gain.setTargetAtTime(on ? 0.07 : 0.20, T(), 0.15); };
 
   /* ---------- voice ---------- */
   let voice = null;

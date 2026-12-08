@@ -1,4 +1,4 @@
-import{makeZip}from'./sparky-zip-c3fd00dc55f9-3277224446.js';
+import{makeZip}from'./sparky-zip-c3fd00dc55f9-b04625810d.js';
 const here=new URL('.',import.meta.url);
 async function checked(url,fetcher){const response=await fetcher(url);if(!response.ok)throw Error(`Could not load ${new URL(url).pathname} (${response.status})`);return response;}
 export async function collectAnimationFiles(clips,{baseURL=here,manifest=null,onProgress=()=>{},fetcher=fetch}={}){

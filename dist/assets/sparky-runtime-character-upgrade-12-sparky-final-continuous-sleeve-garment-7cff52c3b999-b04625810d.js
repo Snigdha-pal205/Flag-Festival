@@ -1,5 +1,5 @@
-import{makeTwoPartArms as makeSkinParts,armDiagnostics as skinDiagnostics}from'./sparky-runtime-character-upgrade-12-sparky-final-measured-arms-eea5ff72d2a9-3277224446.js';
-import{makeConnectedSkin}from'./sparky-runtime-character-upgrade-12-sparky-final-connected-arm-skin-972316bff8d6-3277224446.js';
+import{makeTwoPartArms as makeSkinParts,armDiagnostics as skinDiagnostics}from'./sparky-runtime-character-upgrade-12-sparky-final-measured-arms-eea5ff72d2a9-b04625810d.js';
+import{makeConnectedSkin}from'./sparky-runtime-character-upgrade-12-sparky-final-connected-arm-skin-972316bff8d6-b04625810d.js';
 export const armDiagnostics={};
 const SCALE=.0975,WIDTH=1659,HEIGHT=948;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};

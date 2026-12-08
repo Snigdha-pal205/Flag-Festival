@@ -42,10 +42,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  await sleep(650);
  const mobile=await run(`({dpr:FF.three.r.getPixelRatio(),canvas:[FF.three.r.domElement.width,FF.three.r.domElement.height],hintRepaints:FF.current.auditRepaints,hintVisible:!!FF.current._hintMesh})`);
  assert.equal(mobile.dpr,3);assert.deepEqual(mobile.canvas,[2532,1170]);assert.equal(mobile.hintRepaints,0);assert.equal(mobile.hintVisible,true);
- // Tap the actual opaque emblem, using the same hint target a child receives.
- const point=await run(`(()=>{const s=FF.current,a=s.areas.find(a=>a.colour==='black');s.selectPot(s.pots.find(p=>p.colour==='black'));const q=s.areaStage(a),p=new DOMPoint(q.x,q.y).matrixTransform(FF.svg.getScreenCTM());return {x:p.x,y:p.y}})()`);
+ // Tap the broad region at its hint target, outside the pre-coloured emblem.
+ const point=await run(`(()=>{const s=FF.current,a=s.areas.find(a=>a.colour==='red');s.selectPot(s.pots.find(p=>p.colour==='red'));const q=s.areaStage(a),p=new DOMPoint(q.x,q.y).matrixTransform(FF.svg.getScreenCTM());return {x:p.x,y:p.y}})()`);
  for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x:point.x,y:point.y,button:'left',clickCount:1});
- await sleep(650);assert.equal(await run(`FF.current.areas.find(a=>a.colour==='black').filled`),true,'Phone tap on the actual emblem must paint its region');
+ await sleep(650);assert.equal(await run(`FF.current.areas.find(a=>a.colour==='red').filled`),true,'Phone tap must paint the broad red region while the emblem stays finished');
  const phoneShot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(out+'/phone-paint.png',Buffer.from(phoneShot.data,'base64'));
  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
  const report={url:process.env.FF_GAME_URL||'source',results,pacing,mobile,errors,failed};fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));

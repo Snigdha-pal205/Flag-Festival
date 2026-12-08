@@ -1,5 +1,5 @@
-import{FullCharacterPlayer}from'./sparky-runtime-character-upgrade-12-sparky-final-player-5fc0e48c72d7-3277224446.js';
-import{installPaintedProfile}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-painted-37f86744a48b-3277224446.js';
+import{FullCharacterPlayer}from'./sparky-runtime-character-upgrade-12-sparky-final-player-5fc0e48c72d7-b04625810d.js';
+import{installPaintedProfile}from'./sparky-runtime-character-upgrade-12-sparky-final-motion-fit-painted-37f86744a48b-b04625810d.js';
 const here=new URL('.',import.meta.url);
 export class SparkyRigPlayer{
  static async load(manifestURL=new URL('manifest.json',here)){

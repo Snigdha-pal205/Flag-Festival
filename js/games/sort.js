@@ -39,6 +39,12 @@
         target.label = FF.el('text', { x: 60, y: 119, 'text-anchor': 'middle',
           class: 'body-font', 'font-size': 17, 'font-weight': 600, fill: '#63507e' }, g);
         target.total = this.counts[i]; target.label.textContent = '0 / '+target.total;
+        // A quiet printed name lies under the flags in the collection well.
+        const watermark=FF.el('text',{x:215,y:80,'text-anchor':'middle',
+          class:'body-font','font-size':Math.min(30,170/Math.max(1,country.name.length)*1.65),
+          'font-weight':600,fill:'#695487',opacity:.23,'pointer-events':'none',
+          'data-sort-country-name':country.id},g);
+        watermark.textContent=country.name;
         target.ring = FF.el('rect', { x: 9, y: 7, width: target.w - 18,
           height: target.h - 14, rx: 24, fill: 'none', stroke: '#ffe383',
           'stroke-width': 4, opacity: 0, 'pointer-events': 'none' }, g);

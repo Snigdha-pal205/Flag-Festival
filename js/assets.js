@@ -25,7 +25,7 @@
   };
   A.common=function(){
     if(!this.loading){
-      const jobs=[FF.pngArt.load(),FF.entrance.load(),FF.pip.char.ready,
+      const jobs=[FF.audio.preloadMusic(),FF.pngArt.load(),FF.entrance.load(),FF.pip.char.ready,
         FF.three.preloadBg(['festival.jpg','river-meadow.png']),FF.three.preloadBg(['ocean.jpg'],true),
         FF.three.chars.preload(),FF.story.preload(),FF.three.mapkit.preload(),FF.games.catch.preload(),
         A.image('assets/chars/grumble-anim/01.webp'),FF.audio.prefetchVoice('puzzleOpening'),Promise.all(['400 20px Fredoka','500 20px Fredoka','600 20px Fredoka','700 20px Fredoka','400 20px \"Lilita One\"'].map(font=>document.fonts.load(font)))];
@@ -38,6 +38,7 @@
     await FF.flags.preloadPictures(countries.map(c=>c.flag));
     this.roundProgress=.7;let ready=0;
     for(const country of countries){
+      FF.paintPlan.prepare(country.flag);
       const texture=FF.three.flags.tex(country.flag);texture.userData.keep=true;
       FF.three.r.initTexture(texture);this.roundProgress=.7+.3*(++ready/countries.length);
       await new Promise(resolve=>setTimeout(resolve,0));

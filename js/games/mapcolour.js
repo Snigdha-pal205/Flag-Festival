@@ -187,6 +187,8 @@
       this.friend = null;
       this.paint = new Map();
       const fd = this.fd;
+      this.paintPlan = FF.paintPlan.prepare(this.flagId);
+      this.areas = FF.flags.areas(this.flagId).map(a=>({...a,parts:a.parts.filter(p=>!this.paintPlan.fixed.has(p))})).filter(a=>a.parts.length);
       FF.hud.title(this.layer.top, 'Paint', 640, 140, 48, { seed: 9 });
       FF.say('paintIntro', this.ctx, { hold: 600 });
 
@@ -199,6 +201,24 @@
       const H = Math.min(3.0, 5.6 * fd.h / fd.w), W = H * fd.w / fd.h;
       const flag = this.cflag = F3.flags.add(w, null, this.flagId, H, { tex, poleLen: 1.6 + 3.4, poleR: 0.09, amp: 0.05 });
       flag.mat.map.userData.keep = false;
+      // Upload each completed colour once. The GPU reveals it radially; a full
+      // 1536px canvas no longer gets repainted/reuploaded on every animation frame.
+      const previous=document.createElement('canvas');previous.width=cv.W;previous.height=cv.H;
+      const previousCtx=previous.getContext('2d');previousCtx.drawImage(cv.c,0,0);
+      const previousTex=new T.CanvasTexture(previous);previousTex.colorSpace=T.SRGBColorSpace;
+      const reveal=this.paintReveal={previous,previousCtx,previousTex,active:{value:0},radius:{value:0},point:{value:new T.Vector2()},size:{value:new T.Vector2(fd.w,fd.h)}};
+      flag.mat.onBeforeCompile=shader=>{
+        Object.assign(shader.uniforms,{paintPrevious:{value:previousTex},paintActive:reveal.active,paintRadius:reveal.radius,paintPoint:reveal.point,paintSize:reveal.size});
+        shader.fragmentShader='uniform sampler2D paintPrevious; uniform float paintActive; uniform float paintRadius; uniform vec2 paintPoint; uniform vec2 paintSize;\n'+shader.fragmentShader;
+        const chunk=T.ShaderChunk.map_fragment.replace('diffuseColor *= sampledDiffuseColor;',`if(paintActive>0.5){
+          float d=distance(vMapUv*paintSize,paintPoint);
+          float shown=1.0-smoothstep(paintRadius-0.6,paintRadius+0.6,d);
+          sampledDiffuseColor=mix(texture2D(paintPrevious,vMapUv),sampledDiffuseColor,shown);
+        } diffuseColor *= sampledDiffuseColor;`);
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',chunk);
+      };
+      flag.mat.needsUpdate=true;
+      this.onCleanup(()=>previousTex.dispose());
       flag.strength = 0.18;
       flag.group.position.set(-W / 2 + 0.25, -3.4, 0);
       flag.group.scale.setScalar(0.001);
@@ -208,7 +228,7 @@
       this.countryCard(this.layer.top, 22, 168);
 
       // a shelf of paint jars: ONLY the colours that are in this flag — never any extra colour
-      const need = FF.flags.colours(this.flagId);
+      const need = [...new Set(this.areas.map(a=>a.colour))];
       let pots = need.map(cn => ({ colour: cn, hex: FF.flags.paintHex(this.flagId, cn) }));
       pots = FF.shuffle(pots);
       const z = 2.4, shelfY = w.atZ(640, 622, z).y;
@@ -224,7 +244,6 @@
       });
       w.onUpdate((dt, t) => this.pots.forEach((p, i) => { const target = p === this.sel ? 1 : 0; p.lift += (target - p.lift) * Math.min(1, dt * 12); p.g.position.y = shelfY + p.lift * 0.35 + (p === this.sel ? Math.sin(t * 6) * 0.04 : 0); p.g.rotation.y = 0; if (p.wig > 0) { p.wig -= dt; p.g.rotation.z = Math.sin(p.wig * 30) * 0.2; } else p.g.rotation.z = 0; }));
 
-      this.areas = FF.flags.areas(this.flagId);
       this.wrongs = 0;
       this.flips = 0;
       this.progress = 0;
@@ -345,6 +364,7 @@
         if (part.shape.mask && f.r < f.R) FL().pictureOutline(ctx, part, '#40516b', 1.0);
         ctx.restore();
       });
+      this.paintPlan?.draw(ctx);
       // Mask-backed flags span the whole cloth. Draw the edge last so opaque
       // colour parts cannot cover the border, especially on white flags.
       ctx.save(); ctx.strokeStyle = '#2a1f3d'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
@@ -355,9 +375,7 @@
     }
     nextArea() { return this.areas.find(a => !a.filled); }
     areaStage(a) {
-      const b = FF.flags.shapeBox(a.parts[0].shape);
-      const sh = a.parts[0].shape;
-      const point = sh.mask ? FL().pictureAnchor(sh) : {x:b.x+b.w/2,y:b.y+b.h/2};
+      const point = this.paintPlan.anchor(a.parts[0],this.hitCtx);
       const f = this.cflag;
       const v = new T.Vector3(point.x / this.fd.w * f.W, -point.y / this.fd.h * f.H, 0);
       return this.w.toStage(f.cloth.localToWorld(v));
@@ -374,6 +392,7 @@
     }
     areaAt(x, y) {
       const parts = this.fd.parts, hc = this.hitCtx;
+      if(this.paintPlan?.contains(x,y,hc))return null;
       const areaOf = p => this.areas.find(a => a.parts.includes(p));
       // the part really under the finger (topmost first)
       let exact = null;
@@ -404,6 +423,8 @@
       this.fillArea(area, x, y, this.sel);
     }
     fillArea(area, qx, qy, pot) {
+      const reveal=this.paintReveal;
+      if(reveal){reveal.previousCtx.clearRect(0,0,this.cv.W,this.cv.H);reveal.previousCtx.drawImage(this.cv.c,0,0);reveal.previousTex.needsUpdate=true;}
       pot = pot || { colour: area.colour, hex: area.hex };
       const right = pot.colour === area.colour;
       area.paintColour = pot.colour;
@@ -420,8 +441,12 @@
         this.paint.set(part, paint);
         expanding.push(paint);
       });
-      // One upload per animation frame, even when a colour spans many parts.
-      this.tween(0.5, kk => { expanding.forEach(paint => { paint.r = paint.R * kk; }); this.repaint(); }, FF.ease.out);
+      expanding.forEach(paint=>{paint.r=paint.R;});this.repaint();
+      if(reveal){
+        const token=this.paintToken=(this.paintToken||0)+1,R=Math.max(...expanding.map(p=>p.R));
+        reveal.active.value=1;reveal.point.value.set(qx,this.fd.h-qy);reveal.radius.value=0;
+        this.tween(.5,k=>{if(token===this.paintToken)reveal.radius.value=R*k;},FF.ease.out).then(()=>{if(token===this.paintToken)reveal.active.value=0;});
+      }
       F3.burst(this.w, this.cflag.cloth.localToWorld(new T.Vector3(qx / this.fd.w * this.cflag.W, -qy / this.fd.h * this.cflag.H, 0.2)), area.hex.toUpperCase() === '#FFFFFF' ? ['#ffffff', '#e8f6ff'] : area.hex, 12, 2.2);
       this.setProgress();
       if (this.friend && right) { this.friend.play('celebrate'); this.friend.sound(); }
@@ -546,9 +571,9 @@
     }
     /* % of the flag coloured right = parts coloured / all parts */
     setProgress() {
-      const parts = this.fd.parts;
+      const parts = this.areas.flatMap(a=>a.parts);
       const done = parts.filter(p => this.paint.get(p)?.hex === p.hex).length;
-      const target = done / parts.length;
+      const target = parts.length ? done / parts.length : 1;
       const from = this.progress || 0;
       this.progress = target;
       const inner = this.cardH - 20;

@@ -1,3 +1,14 @@
+# Background music
+
+`flags-together.mp3` is an original 74-second, looping, anthem-inspired festival
+instrumental with synthesized flute, strings, horn, harp, bells and soft drums.
+It contains no sampled recordings or quoted national anthem melodies.
+Composition and synthesis are reproducible with `scripts/compose-festival-score.py`;
+the master is encoded at 192 kbps stereo, 44.1 kHz, with -17 LUFS loudness.
+The compressed track downloads during loading and plays continuously across
+activities through one native audio element. The music button controls it.
+Voice-over remains disabled for this release.
+
 # Opening voice and lip sync
 
 `puzzle-opening.mp3` is the existing recorded invitation.

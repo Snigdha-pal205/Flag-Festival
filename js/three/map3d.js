@@ -105,6 +105,53 @@
     return g;
   };
 
+  // Fit each name inside a rectangle contained by the actual country outline.
+  // Small islands and long names use the same measured layout, without moving borders.
+  M.nameLayout = function(id) {
+    const c=GEO().countries[id];if(c.nameLayout)return c.nameLayout;
+    const cn=FF.world?.byId[id]||FF.C.countries.find(q=>q.id===id),name=cn?.name||id;
+    const b=c.bbox,N=96,mask=document.createElement('canvas');mask.width=mask.height=N;
+    const ctx=mask.getContext('2d',{willReadFrequently:true});ctx.scale(N/b.w,N/b.h);ctx.translate(-b.x,-b.y);
+    ctx.fillStyle='#fff';ctx.fill(new Path2D(c.d),'evenodd');
+    const pixels=ctx.getImageData(0,0,N,N).data,S=N+1,sum=new Int32Array(S*S);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++)sum[(y+1)*S+x+1]=(pixels[(y*N+x)*4+3]<250?1:0)+sum[y*S+x+1]+sum[(y+1)*S+x]-sum[y*S+x];
+    const empty=(x,y,w,h)=>sum[(y+h)*S+x+w]-sum[y*S+x+w]-sum[(y+h)*S+x]+sum[y*S+x]===0;
+    const measure=document.createElement('canvas').getContext('2d');measure.font='600 64px Fredoka';
+    const options=[[name]],words=name.split(' ');
+    for(let split=1;split<words.length;split++)options.push([words.slice(0,split).join(' '),words.slice(split).join(' ')]);
+    let best=null;
+    for(const lines of options){
+      const aspect=(Math.max(...lines.map(t=>measure.measureText(t).width))+26)/(lines.length*78+16);
+      let lo=1,hi=N,found=null;
+      while(lo<=hi){const h=Math.floor((lo+hi)/2),w=Math.max(1,Math.ceil(h*b.h/b.w*aspect));let candidate=null,score=Infinity;
+        if(w<=N)for(let y=0;y<=N-h;y++)for(let x=0;x<=N-w;x++)if(empty(x,y,w,h)){
+          const d=(x+w/2-N/2)**2+(y+h/2-N/2)**2;if(d<score){candidate={x,y,w,h};score=d;}
+        }
+        if(candidate){found=candidate;lo=h+1;}else hi=h-1;
+      }
+      if(found){const height=found.h/N*b.h*.82,score=height/lines.length;
+        if(!best||score>best.score)best={name,lines,score,x:b.x+(found.x+found.w/2)/N*b.w,y:b.y+(found.y+found.h/2)/N*b.h,w:found.w/N*b.w*.82,h:height};
+      }
+    }
+    return c.nameLayout=best;
+  };
+  function drawName(ctx,layout,maxSize=24) {
+    if(!layout)return;
+    const size=Math.min(maxSize,layout.h/(layout.lines.length*1.22+.25));
+    ctx.save();ctx.font=`600 ${size}px Fredoka`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+    ctx.strokeStyle='rgba(255,249,225,.88)';ctx.lineWidth=size*.13;ctx.fillStyle='#304e59';
+    layout.lines.forEach((line,i)=>{const y=layout.y+(i-(layout.lines.length-1)/2)*size*1.22;ctx.strokeText(line,layout.x,y);ctx.fillText(line,layout.x,y);});ctx.restore();
+  }
+  M.countryName = function(parent,id) {
+    const q=M.nameLayout(id);if(!q)return null;
+    const tex=F3.canvasTex(768,Math.max(96,Math.round(768*q.h/q.w)),(ctx,w,h)=>{
+      ctx.scale(w/q.w,h/q.h);ctx.translate(q.w/2-q.x,q.h/2-q.y);drawName(ctx,q);
+    });
+    const mat=F3.ownMat(new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false}));
+    const mesh=new T.Mesh(new T.PlaneGeometry(q.w,q.h),mat);mesh.rotation.x=-Math.PI/2;mesh.position.set(q.x,DEPTH+6,q.y);
+    mesh.userData.countryName=id;mesh.userData.layout=q;parent.add(mesh);return mesh;
+  };
+
   /* The whole board. o: {x, z, k, missing, labels, glow} → api */
   M.board = function (w, o) {
     o = o || {};
@@ -180,15 +227,15 @@
       slots[mid] = slot;
     });
     const slot = missing.length ? slots[missing[0]] : null;
-    // labels
+    // Non-puzzle countries share one sharp atlas: no extra draw call per name.
     const labels = {};
-    if (o.labels !== false) {
-      FF.C.countries.forEach(cn => {
-        if (missing.includes(cn.id)) return;
-        const lp = G.P(cn.label[0], cn.label[1]);
-        if (lp[0] < 30 || lp[0] > G.W - 30 || lp[1] < 20 || lp[1] > G.H - 20) return;
-        labels[cn.id] = M.label(root, cn, ox, oz, k);
+    if(o.labels!==false){
+      const tex=F3.canvasTex(4096,Math.round(4096*G.H/G.W),(ctx,cw,ch)=>{
+        ctx.scale(cw/G.W,ch/G.H);
+        Object.keys(G.countries).filter(id=>!missing.includes(id)).forEach(id=>drawName(ctx,M.nameLayout(id),14));
       });
+      const layer=new T.Mesh(new T.PlaneGeometry(G.W,G.H),F3.ownMat(new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false})));
+      layer.rotation.x=-Math.PI/2;layer.position.set(G.W/2,DEPTH+2,G.H/2);layer.userData.countryNameAtlas=true;mapG.add(layer);
     }
     const viewPlanes=[new T.Plane(new T.Vector3(1,0,0),-ox),new T.Plane(new T.Vector3(-1,0,0),ox+BW),
       new T.Plane(new T.Vector3(0,0,1),-oz),new T.Plane(new T.Vector3(0,0,-1),oz+BH)];
@@ -221,7 +268,7 @@
       toMap(point) { return mapG.worldToLocal(point.clone()); },
       center(id) { const c = G.countries[id]; return api.toWorld(c.cx, c.cy, 0); },
       highlight(id) { Object.entries(slots).forEach(([key, target]) => target.userData.setGlow(key === id)); },
-      fill(id) { nodes[id] = M.country(id); mapG.add(nodes[id]);if(api.focusX!==undefined)clipMap(nodes[id]); if (slots[id]) { slots[id].visible = false; delete slots[id]; } if (o.labels !== false) labels[id] = M.label(root, FF.C.countries.find(c => c.id === id), ox, oz, k); return nodes[id]; }
+      fill(id) { nodes[id] = M.country(id); mapG.add(nodes[id]);if(api.focusX!==undefined)clipMap(nodes[id]); if (slots[id]) { slots[id].visible = false; delete slots[id]; } if(o.labels!==false){labels[id]=M.countryName(mapG,id);if(labels[id])clipMap(labels[id]);} return nodes[id]; }
     };
     return api;
   };
