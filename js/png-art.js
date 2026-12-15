@@ -22,18 +22,13 @@
       pixels-=t.image.width*t.image.height;textureCache.delete(key);t.dispose();
     }
   }
-  P.load = function () {
-    if (!this.loading) this.loading = fetch(FF.asset('assets/ui/art.json')).then(r => {
-      if (!r.ok) throw Error('Game artwork manifest could not load'); return r.json();
-    }).then(data => {
-      Object.assign(ART,data); let count=0;
-      return Promise.all(Object.keys(ART).map(name => new Promise((resolve,reject) => {
-        const image = new Image();
-        image.onload=()=>{this.images[name]=image;this.progress=++count/Object.keys(ART).length;resolve(image);};
-        image.onerror=()=>reject(Error('Game PNG could not load: '+name)); image.src=FF.asset('assets/ui/'+name+'.png');
-      })));
-    });
-    return this.loading;
+  const imageJobs=new Map();
+  P.load = function(names){
+    if(!this.manifest)this.manifest=fetch(FF.asset('assets/ui/art.json')).then(r=>{if(!r.ok)throw Error('Game artwork manifest could not load');return r.json()}).then(data=>Object.assign(ART,data));
+    return this.manifest.then(()=>Promise.all((names||Object.keys(ART)).map(name=>{
+      if(!imageJobs.has(name))imageJobs.set(name,FF.assets.image('assets/ui/'+name+'.png').then(image=>{this.images[name]=image;this.progress=Object.keys(this.images).length/Object.keys(ART).length;return image}));
+      return imageJobs.get(name);
+    })));
   };
   P.image = function (parent,name,x,y,w,h) {
     const g=FF.el('g',{'data-png-asset':name,'pointer-events':'none'},parent);
@@ -43,7 +38,7 @@
       const crop=FF.el('svg',{x,y,width:w,height:h,viewBox:`${b[0]} ${b[1]} ${b[2]-b[0]} ${b[3]-b[1]}`,preserveAspectRatio:'none',overflow:'hidden'},g);
       FF.el('image',{href:FF.asset('assets/ui/'+name+'.png'),width:a.w,height:a.h},crop);
     };
-    if(ART[name])render();else this.load().then(render);
+    if(this.images[name])render();else this.load([name]).then(render);
     return g;
   };
   function slices(name,w,h,edge) {
@@ -87,7 +82,7 @@
       if(panelCache.size>16)panelCache.delete(panelCache.keys().next().value);
       FF.el('image',{x,y,width:w,height:h,href,preserveAspectRatio:'none'},g);
     };
-    if(this.images[name])render();else this.load().then(render);
+    if(this.images[name])render();else this.load([name]).then(render);
     return g;
   };
   P.button = function (parent,name,x,y,size,label) {
@@ -120,7 +115,7 @@
       else ctx.drawImage(this.images[name],b[0],b[1],b[2]-b[0],b[3]-b[1],0,0,w,h);
       texture.needsUpdate=true;
     };
-    if(this.images[name])draw();else this.load().then(draw);
+    if(this.images[name])draw();else this.load([name]).then(draw);
     return texture;
   };
   P.shortPrompt = {

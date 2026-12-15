@@ -29,7 +29,7 @@
  };
  W.prepare=function(region,ids){const G=this.makeMap(region,ids);FF.geoSets[region]=G;FF.geo=G;return G;};
  W.choose=function(region,recent=[]){const list=this.countrySets[region],fresh=list.filter(c=>!recent.includes(c.id)),anchor=FF.pick(fresh.length?fresh:list);const cos=Math.cos(anchor.label[1]*Math.PI/180);const distance=c=>{const dx=((c.label[0]-anchor.label[0]+540)%360-180)*cos;return dx*dx+(c.label[1]-anchor.label[1])**2;};return [anchor,...list.filter(c=>c!==anchor).sort((a,b)=>distance(a)-distance(b)).slice(0,2)];};
- W.ready=Promise.all(['catalog-source','generated-flags','geography','land'].map(name=>fetch(FF.asset('assets/world/'+name+'.json')).then(r=>{if(!r.ok)throw Error('Country data unavailable: '+name);return r.json()}).then(d=>{W.progress+=1/4;return d}))).then(([catalog,flags,geometry,land])=>{
+ W.ready=Promise.all(['catalog-source','generated-flags','geography','land'].map(name=>FF.assets.json('assets/world/'+name+'.json').then(d=>{W.progress+=1/4;return d}))).then(([catalog,flags,geometry,land])=>{
   W.catalog=catalog;W.geometry=geometry;W.land=land;W.byId={};W.countrySets={};Object.keys(W.regions).forEach(id=>W.countrySets[id]=[]);
   Object.assign(FF.C.flags,flags);
   const short={ae:'UAE',ag:'Antigua',ba:'Bosnia',cf:'C.A.R.',kn:'St. Kitts',st:'São Tomé',tt:'Trinidad',vc:'St. Vincent'};

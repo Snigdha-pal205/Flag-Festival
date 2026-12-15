@@ -273,7 +273,7 @@ html, body {
 
 /* Separate loading and mystery stages share the full-screen composition. */
 body.story-opening { background: #020513; }
-body.intro-loading { background: #78bde8 url('../assets/intro/loading-overview-v3.png') center / cover no-repeat; }
+body.intro-loading { background: #78bde8 url('../assets/intro/loading-world-clean-v2.webp') center / cover no-repeat; }
 body.intro-space { background: #020513 url('../assets/intro/space.png') center / cover no-repeat; }
 body.story-opening #gl { border-radius: 0; box-shadow: none; }
 body.story-opening #rotate { display: none; }

@@ -45,7 +45,7 @@ export function makeSilhouetteProfile(S,sourceData,model,region){
      const t=Math.max(0,Math.min(1,along/35)),a=along<0?along:along*.88,n=across*(1.04+.12*t);
      q=[o[0]+u[0]*a-u[1]*n,o[1]+u[1]*a+u[0]*n]}
     return limbPoint(q,'arm',side,part.name.startsWith('Sleeve_')?'upper':part.name.startsWith('Hand_')?'lower':null)}
-   const verts=[];for(let i=0;i<part.points.length;i++){const t0=part.points[i],side=part.name.endsWith('L')?'L':'R';let p;if(!/^(Arm_|Sleeve_|Leg_|Foot_|Sock_|Hand_)/.test(part.name))p=point(part,any,i);
+   const verts=[];for(let i=0;i<part.points.length;i++){const t0=part.points[i],side=part.name.endsWith('L')?'L':'R';let p;if(part.name==='Torso')p=point(part,any,i);
     if(part.name==='Head')p=fitted.headPoint([t0[0],t0[1]+2],sk);
     if(part.name==='Neck'){
      // Fixed rest-space fit: narrow tube, hidden top, lower end inside collar.

@@ -8,7 +8,7 @@ OUT=ROOT/'dist'
 sha=lambda b:hashlib.sha256(b).hexdigest()
 roots=[ROOT/'assets',ROOT/'animation/sparky-animations 3']
 files=sorted(p for base in roots for p in base.rglob('*') if p.is_file() and p.name!='.DS_Store' and not p.name.endswith('.prompt.txt'))
-files=[p for p in files if p.suffix.lower() in {'.png','.jpg','.jpeg','.webp','.svg','.json','.wav','.mp3','.ttf','.woff','.woff2','.atlas','.skel','.js','.txt'}]
+files=[p for p in files if p.suffix.lower() in {'.png','.jpg','.jpeg','.webp','.svg','.json','.wav','.mp3','.ttf','.woff','.woff2','.atlas','.skel','.js','.txt','.bin'}]
 build_id=sha(b"".join(p.read_bytes() for p in files))[:10]
 asset_map={}
 for p in files:
@@ -51,7 +51,7 @@ for p in files:
  records.append({'source':p.relative_to(ROOT).as_posix(),'file':asset_map[p.relative_to(ROOT).as_posix()],'bytes':len(data),'sha256':sha(data),'originalSha256':sha(raw),'contentType':mimetypes.guess_type(str(dest))[0] or 'application/octet-stream'})
 
 html=(ROOT/'index.html').read_text()
-scripts=re.findall(r'<script src="([^"?]+)(?:\?[^\"]*)?"></script>',html)
+scripts=re.findall(r'<script(?: defer)? src="([^"?]+)(?:\?[^\"]*)?"></script>',html)
 app='window.FF_ASSET_MAP='+json.dumps(asset_map,ensure_ascii=True,separators=(',',':'))+';\n'
 app+='\n;\n'.join((ROOT/path).read_text() for path in scripts)
 app_name='app-'+sha(app.encode())[:12]+'.js';(OUT/app_name).write_text(app)
@@ -59,12 +59,12 @@ styles=[]
 for path in re.findall(r'<link rel="stylesheet" href="([^"?]+)(?:\?[^\"]*)?">',html):
  p=ROOT/path;css=p.read_text();css=re.sub(r'url\([\'\"]?([^\'\")]+)[\'\"]?\)',lambda m:'url("'+mapped(m[1],p)+'")',css);styles.append(css)
 css='\n'.join(styles);css_name='styles-'+sha(css.encode())[:12]+'.css';(OUT/css_name).write_text(css)
-html=re.sub(r'  <script src="[^\"]+"></script>\n?','',html);html=re.sub(r'  <link rel="stylesheet" href="[^\"]+">\n?','',html)
-html=html.replace('</head>','  <link rel="stylesheet" href="'+css_name+'">\n</head>');html=html.replace('</body>','  <script src="'+app_name+'"></script>\n</body>')
+html=re.sub(r'  <script(?: defer)? src="[^\"]+"></script>\n?','',html);html=re.sub(r'  <link rel="stylesheet" href="[^\"]+">\n?','',html)
+html=html.replace('</head>','  <link rel="stylesheet" href="'+css_name+'">\n</head>');html=html.replace('</body>','  <script defer src="'+app_name+'"></script>\n</body>')
 for source,target in asset_map.items():html=html.replace('"'+source+'"','"'+target+'"')
 modules=[target for source,target in asset_map.items() if source.startswith('animation/') and source.endswith('.js') and '/vendor/' not in source]
 preloads='\n'.join('  <link rel="modulepreload" href="'+p+'">' for p in modules)
-critical=['assets/intro/badge.png','assets/intro/loading-world-clean-v2.png','assets/intro/loading-frame-v3.png','assets/intro/loading-fill-aqua.png']
+critical=['assets/intro/badge.webp','assets/intro/loading-world-clean-v2.webp','assets/intro/loading-frame-v3.webp','assets/intro/loading-fill-aqua.webp']
 preloads+='\n'+'\n'.join('  <link rel="preload" as="image" href="'+asset_map[p]+'">' for p in critical)
 html=html.replace('</head>',preloads+'\n</head>');(OUT/'index.html').write_text(html)
 manifest=json_values(json.loads((ROOT/'manifest.json').read_text()),ROOT/'manifest.json');(OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=True))

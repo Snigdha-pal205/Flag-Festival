@@ -320,6 +320,9 @@
     ui.topL = FF.el('g', {}, ui.top); ui.topR = FF.el('g', {}, ui.top);
     const pin = () => { ui.topL.setAttribute('transform', `translate(${(-FF.OX).toFixed(1)} 0)`); ui.topR.setAttribute('transform', `translate(${FF.OX.toFixed(1)} 0)`); };
     pin(); FF.onLayout.add(pin);
+    ui.buntingG = FF.el('g', {}, ui.top);
+    ui.ensureTop=function(){
+    if(ui.topReady)return;ui.topReady=true;
     const home = H.round(ui.topL, 54, 52, 32, { color: '#5cc531', icon: 'home' });
     FF.onTap(home, () => { FF.audio.sfx('tap'); FF.app && FF.app.home(); });
     const sp = H.round(ui.topR, 1224, 52, 32, { color: '#2f9cf0', icon: 'speaker' });
@@ -332,10 +335,10 @@
       FF.onTap(m, () => { const v = !FF.audio.isMusicOn(); FF.audio.setMusicOn(v); FF.app && FF.app.saveSetting('music', v); ui.makeMusic(); });
     };
     ui.makeMusic();
-    ui.buntingG = FF.el('g', {}, ui.top);
+    };
   };
-  ui.showTop = function (show) { ui.top.style.display = show ? '' : 'none'; };
-  ui.refreshMusic = function () { ui.makeMusic(); };
+  ui.showTop = function (show) { if(show)ui.ensureTop();ui.top.style.display = show ? '' : 'none'; };
+  ui.refreshMusic = function () { ui.makeMusic?.(); };
 
   ui.setBunting = function (slots, filled) {
     const g = ui.buntingG; g.innerHTML = '';

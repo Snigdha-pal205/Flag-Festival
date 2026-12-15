@@ -48,10 +48,10 @@
         previewImage.setAttribute('href',canvas.toDataURL('image/png'));
         this.loadingCountries=FF.entrance.lastLoadingCountries.slice();
       });
-      let displayed = 0, ready, resourcesReady = false;
+      let displayed = 0, resourcesReady = false;
       let soundEnabled = FF.audio.isUnlocked(), unlocking = false, resolveSound;
       const soundReady = new Promise(resolve => { resolveSound = resolve; });
-      if (soundEnabled) resolveSound(true);
+      if (soundEnabled || !FF.audio.voiceEnabled) resolveSound(soundEnabled);
       this.onCleanup(() => resolveSound(false));
       const enableSound = async event => {
         if (soundEnabled || unlocking || !this.alive) return;
@@ -66,23 +66,21 @@
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault(); enableSound(event);
       });
-      const progressComplete = new Promise(resolve => { ready = resolve; });
-      this.onCleanup(() => ready());
       this.tick(dt => {
-        const target = (FF.Explorer.progress*.3 + FF.entrance.progress*.2 + FF.pngArt.progress*.15 + FF.world.progress*.05 + FF.assets.progress*.2 + (FF.assets.roundProgress||0)*.1)*100;
+        const target = (FF.Explorer.progress*.60 + FF.entrance.progress*.25 + FF.world.progress*.1 + FF.assets.progress*.05)*100;
         displayed = Math.min(target,displayed+dt*85);
         bar.set(displayed);
-        label.textContent = resourcesReady && !soundEnabled ? 'Tap anywhere to begin' : 'Loading… '+Math.round(displayed)+'%';
-        if (displayed>=100) ready();
+        label.textContent = resourcesReady && !soundEnabled && FF.audio.voiceEnabled ? 'Tap anywhere to begin' : 'Loading… '+Math.round(displayed)+'%';
       });
-      // A gesture belongs on the loader, so the invitation is actually heard
-      // before its response button appears, even on a fresh browser visit.
+      // Only a spoken invitation needs a loader audio gesture. With voice-over
+      // disabled, continue automatically; the play button unlocks music later.
       FF.app.nextRound=FF.app.prepareRound();
-      const resources = Promise.all([FF.assets.common(),FF.app.nextRound,FF.pip.char.ready,background,FF.pngArt.load(),FF.world.ready,progressComplete,this.wait(2500)]);
+      const resources = Promise.all([FF.assets.common(),background,FF.world.ready]);
       resources.then(() => {
         if (!this.alive) return;
-        resourcesReady = true;
-        if (!soundEnabled) {
+        resourcesReady = true;displayed=100;bar.set(100);
+        FF.assets.gameplay().catch(error=>console.error('Gameplay preload failed',error));
+        if (!soundEnabled && FF.audio.voiceEnabled) {
           label.setAttribute('role','button'); label.setAttribute('tabindex','0');
           label.setAttribute('aria-label','Tap anywhere to begin with sound');
         }

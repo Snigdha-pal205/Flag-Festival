@@ -1,11 +1,11 @@
 {
   "schemaVersion": 2,
   "title": "Lucas construction source",
-  "revision": "b9b799e9eb3cb327",
+  "revision": "b9b799e9eb3cb327-lossless-1",
   "runtime": "Spine 4.2",
   "skeleton": "source/Lucas_Activity_Icecream.skel",
   "atlas": "source/Lucas_Activity_Icecream.atlas",
-  "texture": "source/Lucas_Activity_Icecream.png",
+  "texture": "source/Lucas_Activity_Icecream.webp",
   "camera": {
     "x": 0,
     "y": 750,
@@ -123,8 +123,8 @@
     },
     {
       "id": "13-0final-vocal-let-s-add-some-sprinkles-",
-      "name": "0Final/Vocal/Let’s add some sprinkles!",
-      "title": "Let’s add some sprinkles!",
+      "name": "0Final/Vocal/Let\u2019s add some sprinkles!",
+      "title": "Let\u2019s add some sprinkles!",
       "category": "Dialogue",
       "duration": 3.4000000953674316,
       "kind": "animation",

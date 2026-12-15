@@ -4,7 +4,7 @@ import{makeShorts}from'./motion-fit-shorts-v2.js?v=1';
 import{makeTwoPartArms}from'./continuous-sleeve-garment.js?v=1';
 import{makePropLayer}from'./prop-layer.js?iteration=joint-7';
 import{group}from'../09-lucas-shape-first/shape-profile.js';
-import{makeSilhouetteProfile}from'./motion-fit-geometry.js?v=1';
+import{makeSilhouetteProfile}from'./motion-fit-geometry.js?fast-start=1';
 function bary(p,a,b,c){const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(d)<1e-9)return null;const x=((b[1]-c[1])*(p[0]-c[0])+(c[0]-b[0])*(p[1]-c[1]))/d,y=((c[1]-a[1])*(p[0]-c[0])+(a[0]-c[0])*(p[1]-c[1]))/d;return[x,y,1-x-y]}
 // Colour correction measured on flat patches of Target-Cropped.png (shirt already matches).
 const COLOR_FIX={Shorts:[.93,.93,.893],Leg_L:[1,.935,1],Leg_R:[1,.935,1],Arm_L:[1,.94,1],Arm_R:[1,.94,1]};
@@ -145,10 +145,10 @@ export function makePaintedProfile(S,sourceData,model,atlas,registration,propAtl
 export async function installPaintedProfile(player,settings){
  const am=player.instance.assetManager;
  const paths=['./Sparky_Painted.atlas','./Native_Props.atlas','./SleeveFeather.atlas','./Shirt-Redraw-v2.atlas','./Measured-Arms-v1.atlas','./Unified-Shirt-v2.atlas','./Shorts-Redraw-v3.atlas','./Reference-Iris-v1.atlas','./Glove-Gloss-v1.atlas'];
- const [url,propUrl,featherUrl,shirtUrl,armUrl,garmentUrl,shortsUrl,irisUrl,glossUrl]=paths.map(path=>new URL(path,import.meta.url).href);
+ const [url,propUrl,featherUrl,shirtUrl,armUrl,garmentUrl,shortsUrl,irisUrl,glossUrl]=paths.map(path=>new URL(path+'?fast-start=1',import.meta.url).href);
  const [,model,reg]=await Promise.all([
   Promise.all([url,propUrl,featherUrl,shirtUrl,armUrl,garmentUrl,shortsUrl,irisUrl,glossUrl].map(path=>new Promise((ok,no)=>am.loadTextureAtlas(path,ok,(_,e)=>no(Error(String(e))))))),
-  fetch(new URL('./mesh-model.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Mesh data unavailable');return r.json();}),
+  window.FF.assets.packedModel(new URL('./mesh-model-packed.bin',import.meta.url)),
   fetch(new URL('./paint-registration.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Paint registration unavailable');return r.json();})
  ]);
  const profile=makePaintedProfile(spine,player.data,model,am.get(url),reg,am.get(propUrl),am.get(featherUrl),am.get(shirtUrl),am.get(armUrl),am.get(garmentUrl),am.get(shortsUrl),am.get(irisUrl),am.get(glossUrl));player.referenceAdapter=v=>profile.sample(v,settings());player.outline={radius:1.8,color:'#191a2b',include:n=>!/^(Shorts$|Head$|ArmholeSeam|Neck$|NeckShade$|EyeWhite|Iris|EyeClosed|EyeHalf|Brow|Mouth|Nose|Prop:)/.test(n)};const c=player.instance;c.renderer.camera.position.set(0,201.5,0);c.renderer.camera.viewportWidth=360;c.renderer.camera.viewportHeight=450;c.renderer.camera.update();return profile;}

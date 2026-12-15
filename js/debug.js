@@ -111,7 +111,7 @@
       await FF.world.ready;
       FF.useRegion(config.region);
       FF.world.prepare(config.region,config.countryIds);
-      await Promise.all([FF.pip.char.ready, FF.entrance.load(), FF.pngArt.load(), FF.assets.common(), FF.assets.round(config.countryIds.map(id=>FF.world.byId[id]))]);
+      await Promise.all([FF.pip.char.ready, FF.entrance.load(), FF.pngArt.load(), FF.assets.common(), FF.assets.gameplay(), FF.assets.round(config.countryIds.map(id=>FF.world.byId[id]))]);
       if (token !== app.token) return;
       FF.useRegion(config.region);
       const countries = config.countryIds.map(id => FF.C.countries.find(c => c.id === id));

@@ -176,12 +176,14 @@
     p.recent = countries.map(country => country.id);
     app.save();
     FF.audio.preloadVoice('puzzleOpening');
-    const artwork = FF.assets.round(countries);
+    const artwork = Promise.all([FF.assets.round(countries),FF.assets.gameplay()]);
     await FF.pip.char.ready;
     if (tok !== app.token) return;
     await runScene(FF.story.Opening, { region }, false);
     if (tok !== app.token) return;
 
+    await artwork;
+    if(tok!==app.token)return;
     FF.ui.showTop(true);
     FF.story.progress.show(countries);
     await runScene(FF.games.map3, {
@@ -292,7 +294,7 @@
     FF.useRegion('asia');
     FF.story.progress.hide();
     const countries = FF.shuffle(FF.C.countries).slice(0, 3);
-    await Promise.all([FF.assets.common(),FF.assets.round(countries)]);
+    await Promise.all([FF.assets.common(),FF.assets.gameplay(),FF.assets.round(countries)]);
     if (tok !== app.token) return;
     app.go(new FF.games.sort({ country: countries[0], countries, preview: true }), false);
   };

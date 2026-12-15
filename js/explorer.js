@@ -15,6 +15,15 @@
       if (!this.loading) this.loading = (async () => {
         Explorer.progress = .05;
         const resource=path=>new URL(FF.asset(decodeURI(PACK)+path),document.baseURI);
+        // Download independent rig resources together, instead of waiting for the
+        // runtime -> skeleton -> profile chain to discover each one in turn.
+        const final='runtime/character-upgrade/12-sparky-final/';
+        const meshReady=FF.assets.packedModel(resource(final+'mesh-model-packed.bin'));
+        meshReady.catch(()=>{});
+        const artReady=Promise.all(['Sparky_Painted-f592a4b974.png','Native_Props.png','SleeveFeather.png',
+          'Shirt-Redraw-v2.png','Measured-UpperArm-v1.png','Forearm-v1.png','Unified-Shirt-v2.png',
+          'Shorts-Redraw-v3.png','Reference-Iris-v1.png','Glove-Gloss-v1.png'].map(name=>FF.assets.image(decodeURI(PACK)+final+name)));
+        artReady.catch(()=>{});
         if (!window.spine) await new Promise((resolve, reject) => {
           const script = document.createElement('script');
           script.src = resource('runtime/vendor/spine-webgl.min.js');
@@ -22,12 +31,13 @@
           document.head.append(script);
         });
         const [{ FullCharacterPlayer }, { installPaintedProfile }] = await Promise.all([
-          import(resource('runtime/character-upgrade/12-sparky-final/player.js')),
-          import(resource('runtime/character-upgrade/12-sparky-final/motion-fit-painted.js?gesture-fit=2'))
+          import(resource('runtime/character-upgrade/12-sparky-final/player.js?fast-start=1')),
+          import(resource('runtime/character-upgrade/12-sparky-final/motion-fit-painted.js?fast-start=1'))
         ]);
         Explorer.progress = .2;
-        const player = await FullCharacterPlayer.load(resource('runtime/character-upgrade/06-lucas-construction/manifest.json'));
+        const player = await FullCharacterPlayer.load(resource('runtime/character-upgrade/06-lucas-construction/manifest.json?fast-start=1'));
         Explorer.progress = .45;
+        await Promise.all([meshReady,artReady]);
         const profile = await installPaintedProfile(player, () => ({}));
         const camera = player.instance.renderer.camera;
         camera.viewportWidth = CAMERA.width; camera.viewportHeight = CAMERA.height; camera.update();
