@@ -12,13 +12,47 @@
   <meta name="apple-mobile-web-app-title" content="Flag Festival">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="icon" type="image/png" href="assets/icon-192.png">
-  <link rel="preload" as="image" href="assets/intro/loading-world-clean-v2.webp">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/intro/badge.webp">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/intro/loading-frame-v3.webp">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/intro/loading-fill-aqua.webp">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/intro/loading-world-clean-v2.webp">
   <title>Flag Festival</title>
   <link rel="stylesheet" href="css/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=20261215-fast-start-2">
-  <link rel="stylesheet" href="css/debug.css?v=20261215-fast-start-2">
+  <link rel="stylesheet" href="css/style.css?v=20261216-loader-first">
+  <link rel="stylesheet" href="css/debug.css?v=20261216-loader-first">
 </head>
 <body class="story-opening">
+  <!-- This small loader runs before the renderer, character runtime, or world data. -->
+  <div id="boot-loader" role="status" aria-label="Loading Flag Festival">
+    <div class="boot-wait" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="boot-art">
+      <img class="boot-background" data-boot-image="assets/intro/loading-world-clean-v2.webp" alt="">
+      <svg id="boot-stage" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <svg id="boot-badge" x="345" y="151" width="590" height="199" viewBox="22 0 2147 723">
+          <image width="2172" height="724" data-boot-image="assets/intro/badge.webp"/>
+        </svg>
+        <svg id="boot-frame" x="440" y="520" width="400" height="34.3" viewBox="31 272 2111 181">
+          <image width="2172" height="724" data-boot-image="assets/intro/loading-frame-v3.webp"/>
+        </svg>
+        <svg id="boot-fill" x="447.4" y="526.4" width="54" height="22" viewBox="26 300 2120 124" preserveAspectRatio="none">
+          <image width="2172" height="724" data-boot-image="assets/intro/loading-fill-aqua.webp"/>
+        </svg>
+      </svg>
+    </div>
+  </div>
+  <style>
+    #boot-loader{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 38%,#9bdcf1,#4398bd 70%,#26698c);overflow:hidden}
+    #boot-loader .boot-art{position:absolute;inset:0;visibility:hidden}
+    #boot-loader[data-ready] .boot-art{visibility:visible}
+    #boot-loader .boot-background{width:100%;height:100%;object-fit:cover}
+    #boot-loader .boot-art > svg{position:absolute;inset:0;width:100%;height:100%}
+    #boot-loader .boot-wait{position:absolute;left:50%;top:69%;transform:translate(-50%,-50%);display:flex;gap:9px;z-index:1}
+    #boot-loader .boot-wait i{width:10px;height:10px;border-radius:50%;background:#fff4b7;animation:boot-pulse 1s ease-in-out infinite}
+    #boot-loader .boot-wait i:nth-child(2){animation-delay:.15s}#boot-loader .boot-wait i:nth-child(3){animation-delay:.3s}
+    #boot-loader[data-ready] .boot-wait{top:68%;transform:translate(-50%,-50%) scale(.65)}
+    @keyframes boot-pulse{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-6px)}}
+    @media(prefers-reduced-motion:reduce){#boot-loader .boot-wait i{animation:none}}
+  </style>
   <div id="wrap">
     <svg id="stage" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
@@ -38,37 +72,149 @@
   </div>
 
   <!-- Update the shared version when app scripts change so cached map data and rendering code stay in sync. -->
-  <script defer src="js/content.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/engine.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/lossless-assets.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/assets.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/vendor/three.min.js"></script>
-  <script defer src="js/audio.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/geo.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/geo-asia.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/world.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/art.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/flags.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/png-art.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/three/core3d.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/three/flags3d.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/paint-plan.js"></script>
-  <script defer src="js/three/chars3d.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/explorer.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/three/map3d.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/ui.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/entrance.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/games/base.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/games/mapcolour.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/games/jigsaw.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/games/catch.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/games/build.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/games/quiz.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/games/map3.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/scenes.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/story.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/games/sort.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/debug.js?v=20261215-fast-start-2"></script>
-  <script defer src="js/main.js?v=20261215-fast-start-2"></script>
+  <script type="text/plain" data-game-src="js/content.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/engine.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/lossless-assets.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/assets.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/vendor/three.min.js"></script>
+  <script type="text/plain" data-game-src="js/audio.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/geo.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/geo-asia.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/world.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/art.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/flags.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/png-art.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/three/core3d.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/three/flags3d.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/paint-plan.js"></script>
+  <script type="text/plain" data-game-src="js/three/chars3d.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/explorer.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/three/map3d.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/ui.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/entrance.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/games/base.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/games/mapcolour.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/games/jigsaw.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/games/catch.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/games/build.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/games/quiz.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/games/map3.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/scenes.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/story.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/games/sort.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/debug.js?v=20261216-loader-first"></script>
+  <script type="text/plain" data-game-src="js/main.js?v=20261216-loader-first"></script>
+  <script>
+  // Shared compositor: loader flags and puzzle pieces are ready on first reveal.
+  window.FFComposeLoading=async function(background,catalog,loadImage){
+    function shuffle(values){var out=values.slice();for(var i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
+      let previous=this.lastLoadingCountries||[];
+      try { previous=JSON.parse(localStorage.getItem('ff-loading-countries')||'[]'); } catch (_) {}
+      const pool=catalog.filter(c=>!previous.includes(c.id));
+      const countries=shuffle(pool).slice(0,3);
+      this.lastLoadingCountries=countries.map(c=>c.id);
+      try { localStorage.setItem('ff-loading-countries',JSON.stringify(this.lastLoadingCountries)); } catch (_) {}
+      const images=await Promise.all(countries.map(country=>loadImage(country.url)));
+      const canvas=document.createElement('canvas');canvas.width=1672;canvas.height=941;
+      const ctx=canvas.getContext('2d');ctx.drawImage(background,0,0,1672,941);
+      const flag=(image,quad,width,height,hoist=false)=>{
+        ctx.save();const [a,b,d]=quad;
+        ctx.transform((b[0]-a[0])/width,(b[1]-a[1])/width,(d[0]-a[0])/height,(d[1]-a[1])/height,a[0],a[1]);
+        const scale=Math.min(width/image.naturalWidth,height/image.naturalHeight),w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+        const x=hoist?0:(width-w)/2,y=hoist?0:(height-h)/2;
+        ctx.shadowColor='rgba(65,43,21,.15)';ctx.shadowBlur=4;ctx.shadowOffsetY=2;
+        ctx.drawImage(image,x,y,w,h);ctx.shadowColor='transparent';
+        ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+        const shine=ctx.createLinearGradient(0,0,width,height);shine.addColorStop(0,'rgba(255,255,255,.17)');shine.addColorStop(.5,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(35,22,10,.08)');
+        ctx.fillStyle=shine;ctx.fillRect(x,y,w,h);ctx.restore();
+      };
+      // Both left-hand puzzle displays are composed from real, changing flag art too.
+      const puzzle=(image,matrix,loose)=>{
+        const art=document.createElement('canvas');art.width=480;art.height=320;
+        const ac=art.getContext('2d');ac.scale(2,2);ac.fillStyle='#fff7df';ac.fillRect(0,0,240,160);
+        const fit=Math.min(240/image.naturalWidth,160/image.naturalHeight),w=image.naturalWidth*fit,h=image.naturalHeight*fit;
+        ac.drawImage(image,(240-w)/2,(160-h)/2,w,h);
+        const paths=[
+          'M0 0H120V26C120 30 136 22 136 40C136 58 120 50 120 54V80H78C74 80 84 96 60 96C36 96 46 80 42 80H0Z',
+          'M120 0H240V80H198C194 80 204 64 180 64C156 64 166 80 162 80H120V54C120 50 136 58 136 40C136 22 120 30 120 26Z',
+          'M0 80H42C46 80 36 96 60 96C84 96 74 80 78 80H120V106C120 110 104 102 104 120C104 138 120 130 120 134V160H0Z',
+          'M120 80H162C166 80 156 64 180 64C204 64 194 80 198 80H240V160H120V134C120 130 104 138 104 120C104 102 120 110 120 106Z'
+        ];
+        ctx.save();ctx.transform(...matrix);
+        paths.forEach((d,i)=>{
+          const path=new Path2D(d),col=i%2,row=Math.floor(i/2);
+          ctx.save();ctx.translate((col?1:-1)*(loose?7:.8),(row?1:-1)*(loose?6:.8));
+          ctx.save();ctx.translate(0,loose?5:2);ctx.fillStyle='#a76b28';ctx.shadowColor='rgba(70,40,13,.3)';ctx.shadowBlur=loose?5:2;ctx.shadowOffsetY=3;ctx.fill(path);ctx.restore();
+          ctx.save();ctx.clip(path);ctx.drawImage(art,0,0,240,160);
+          const shine=ctx.createLinearGradient(0,0,80,160);shine.addColorStop(0,'rgba(255,255,255,.22)');shine.addColorStop(.5,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(44,22,0,.1)');
+          ctx.fillStyle=shine;ctx.fillRect(0,0,240,160);ctx.restore();
+          ctx.strokeStyle='rgba(255,239,192,.75)';ctx.lineWidth=loose?2:1;ctx.stroke(path);ctx.restore();
+        });ctx.restore();
+      };
+      puzzle(images[0],[1.15,-.12,.60,.65,70,440],true);
+      puzzle(images[1],[.64,-.05,.18,1,218,653],false);
+      // The easel uses one accurate flag; two different flags decorate the sky above it.
+      flag(images[0],[[1366,385],[1566,398],[1328,532]],210,147);
+      const poles=[[[1286,205],[1315,342]],[[1415,237],[1395,344]]];
+      poles.forEach(([top,bottom])=>{
+        ctx.strokeStyle='#70421f';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(...bottom);ctx.lineTo(...top);ctx.stroke();
+        ctx.strokeStyle='#dfac51';ctx.lineWidth=2;ctx.stroke();
+        ctx.fillStyle='#f5c55e';ctx.beginPath();ctx.arc(...top,4,0,Math.PI*2);ctx.fill();
+      });
+      flag(images[1],[[1287,211],[1379,223],[1303,275]],94,64,true);
+      flag(images[2],[[1415,243],[1505,261],[1405,302]],92,62,true);
+      return canvas;
+  };
+  </script>
+  <script>
+  (function(){
+    var overlay=document.getElementById('boot-loader');
+    function layoutBoot(){
+      if(!overlay.isConnected){window.removeEventListener('resize',layoutBoot);return;}
+      var vw=720*innerWidth/innerHeight,portrait=vw<780;
+      document.getElementById('boot-stage').setAttribute('viewBox',portrait?[640-vw/2,0,vw,720].join(' '):'0 0 1280 720');
+      var w=portrait?Math.min(590,vw-50):590,bw=portrait?Math.min(270,vw-64):400;
+      function box(id,x,y,width,height){var el=document.getElementById(id);Object.entries({x:x,y:y,width:width,height:height}).forEach(function(pair){el.setAttribute(pair[0],pair[1]);});}
+      box('boot-badge',640-w/2,portrait?85:151,w,w*723/2147);
+      box('boot-frame',640-bw/2,portrait?555:520,bw,bw*181/2111);
+      box('boot-fill',640-bw/2+7.4*bw/400,(portrait?555:520)+6.4*bw/400,54*bw/400,22*bw/400);
+    }
+    layoutBoot();window.addEventListener('resize',layoutBoot);
+    window.FF_BOOT_IMAGES=new Map();
+    window.FF_BOOT_READY=Promise.all(Array.from(overlay.querySelectorAll('[data-boot-image]'),function(node){
+      var url=node.dataset.bootImage;
+      var job=(async function(){
+        for(var attempt=0;attempt<3;attempt++){
+          var image=new Image();image.fetchPriority='high';image.src=url+(attempt?'?ff-retry='+attempt:'');
+          try{await image.decode();node.setAttribute(node.tagName==='IMG'?'src':'href',image.src);return image;}
+          catch(error){if(attempt===2)throw error;await new Promise(function(resolve){setTimeout(resolve,200);});}
+        }
+      })();
+      window.FF_BOOT_IMAGES.set(url,job);return job;
+    })).then(async function(images){
+      var owner={};
+      var canvas=await window.FFComposeLoading.call(owner,images[0],[{"id":"afghanistan","url":"assets/world/flags/af.svg"},{"id":"angola","url":"assets/world/flags/ao.svg"},{"id":"albania","url":"assets/world/flags/al.svg"},{"id":"andorra","url":"assets/world/flags/ad.svg"},{"id":"united-arab-emirates","url":"assets/world/flags/ae.svg"},{"id":"argentina","url":"assets/world/flags/ar.svg"},{"id":"armenia","url":"assets/world/flags/am.svg"},{"id":"antigua-and-barbuda","url":"assets/world/flags/ag.svg"},{"id":"australia","url":"assets/world/flags/au.svg"},{"id":"austria","url":"assets/world/flags/at.svg"},{"id":"azerbaijan","url":"assets/world/flags/az.svg"},{"id":"burundi","url":"assets/world/flags/bi.svg"},{"id":"belgium","url":"assets/world/flags/be.svg"},{"id":"benin","url":"assets/world/flags/bj.svg"},{"id":"burkina-faso","url":"assets/world/flags/bf.svg"},{"id":"bangladesh","url":"assets/world/flags/bd.svg"},{"id":"bulgaria","url":"assets/world/flags/bg.svg"},{"id":"bahrain","url":"assets/world/flags/bh.svg"},{"id":"bahamas","url":"assets/world/flags/bs.svg"},{"id":"bosnia-and-herzegovina","url":"assets/world/flags/ba.svg"},{"id":"belarus","url":"assets/world/flags/by.svg"},{"id":"belize","url":"assets/world/flags/bz.svg"},{"id":"bolivia","url":"assets/world/flags/bo.svg"},{"id":"brazil","url":"assets/world/flags/br.svg"},{"id":"barbados","url":"assets/world/flags/bb.svg"},{"id":"brunei","url":"assets/world/flags/bn.svg"},{"id":"bhutan","url":"assets/world/flags/bt.svg"},{"id":"botswana","url":"assets/world/flags/bw.svg"},{"id":"central-african-republic","url":"assets/world/flags/cf.svg"},{"id":"canada","url":"assets/world/flags/ca.svg"},{"id":"switzerland","url":"assets/world/flags/ch.svg"},{"id":"chile","url":"assets/world/flags/cl.svg"},{"id":"china","url":"assets/world/flags/cn.svg"},{"id":"ivory-coast","url":"assets/world/flags/ci.svg"},{"id":"cameroon","url":"assets/world/flags/cm.svg"},{"id":"dr-congo","url":"assets/world/flags/cd.svg"},{"id":"congo","url":"assets/world/flags/cg.svg"},{"id":"colombia","url":"assets/world/flags/co.svg"},{"id":"comoros","url":"assets/world/flags/km.svg"},{"id":"cape-verde","url":"assets/world/flags/cv.svg"},{"id":"costa-rica","url":"assets/world/flags/cr.svg"},{"id":"cuba","url":"assets/world/flags/cu.svg"},{"id":"cyprus","url":"assets/world/flags/cy.svg"},{"id":"czechia","url":"assets/world/flags/cz.svg"},{"id":"germany","url":"assets/world/flags/de.svg"},{"id":"djibouti","url":"assets/world/flags/dj.svg"},{"id":"dominica","url":"assets/world/flags/dm.svg"},{"id":"denmark","url":"assets/world/flags/dk.svg"},{"id":"dominican-republic","url":"assets/world/flags/do.svg"},{"id":"algeria","url":"assets/world/flags/dz.svg"},{"id":"ecuador","url":"assets/world/flags/ec.svg"},{"id":"egypt","url":"assets/world/flags/eg.svg"},{"id":"eritrea","url":"assets/world/flags/er.svg"},{"id":"spain","url":"assets/world/flags/es.svg"},{"id":"estonia","url":"assets/world/flags/ee.svg"},{"id":"ethiopia","url":"assets/world/flags/et.svg"},{"id":"finland","url":"assets/world/flags/fi.svg"},{"id":"fiji","url":"assets/world/flags/fj.svg"},{"id":"france","url":"assets/world/flags/fr.svg"},{"id":"micronesia","url":"assets/world/flags/fm.svg"},{"id":"gabon","url":"assets/world/flags/ga.svg"},{"id":"united-kingdom","url":"assets/world/flags/gb.svg"},{"id":"georgia","url":"assets/world/flags/ge.svg"},{"id":"ghana","url":"assets/world/flags/gh.svg"},{"id":"guinea","url":"assets/world/flags/gn.svg"},{"id":"gambia","url":"assets/world/flags/gm.svg"},{"id":"guinea-bissau","url":"assets/world/flags/gw.svg"},{"id":"equatorial-guinea","url":"assets/world/flags/gq.svg"},{"id":"greece","url":"assets/world/flags/gr.svg"},{"id":"grenada","url":"assets/world/flags/gd.svg"},{"id":"guatemala","url":"assets/world/flags/gt.svg"},{"id":"guyana","url":"assets/world/flags/gy.svg"},{"id":"honduras","url":"assets/world/flags/hn.svg"},{"id":"croatia","url":"assets/world/flags/hr.svg"},{"id":"haiti","url":"assets/world/flags/ht.svg"},{"id":"hungary","url":"assets/world/flags/hu.svg"},{"id":"indonesia","url":"assets/world/flags/id.svg"},{"id":"india","url":"assets/world/flags/in.svg"},{"id":"ireland","url":"assets/world/flags/ie.svg"},{"id":"iran","url":"assets/world/flags/ir.svg"},{"id":"iraq","url":"assets/world/flags/iq.svg"},{"id":"iceland","url":"assets/world/flags/is.svg"},{"id":"israel","url":"assets/world/flags/il.svg"},{"id":"italy","url":"assets/world/flags/it.svg"},{"id":"jamaica","url":"assets/world/flags/jm.svg"},{"id":"jordan","url":"assets/world/flags/jo.svg"},{"id":"japan","url":"assets/world/flags/jp.svg"},{"id":"kazakhstan","url":"assets/world/flags/kz.svg"},{"id":"kenya","url":"assets/world/flags/ke.svg"},{"id":"kyrgyzstan","url":"assets/world/flags/kg.svg"},{"id":"cambodia","url":"assets/world/flags/kh.svg"},{"id":"kiribati","url":"assets/world/flags/ki.svg"},{"id":"saint-kitts-and-nevis","url":"assets/world/flags/kn.svg"},{"id":"south-korea","url":"assets/world/flags/kr.svg"},{"id":"kuwait","url":"assets/world/flags/kw.svg"},{"id":"laos","url":"assets/world/flags/la.svg"},{"id":"lebanon","url":"assets/world/flags/lb.svg"},{"id":"liberia","url":"assets/world/flags/lr.svg"},{"id":"libya","url":"assets/world/flags/ly.svg"},{"id":"saint-lucia","url":"assets/world/flags/lc.svg"},{"id":"liechtenstein","url":"assets/world/flags/li.svg"},{"id":"sri-lanka","url":"assets/world/flags/lk.svg"},{"id":"lesotho","url":"assets/world/flags/ls.svg"},{"id":"lithuania","url":"assets/world/flags/lt.svg"},{"id":"luxembourg","url":"assets/world/flags/lu.svg"},{"id":"latvia","url":"assets/world/flags/lv.svg"},{"id":"morocco","url":"assets/world/flags/ma.svg"},{"id":"monaco","url":"assets/world/flags/mc.svg"},{"id":"moldova","url":"assets/world/flags/md.svg"},{"id":"madagascar","url":"assets/world/flags/mg.svg"},{"id":"maldives","url":"assets/world/flags/mv.svg"},{"id":"mexico","url":"assets/world/flags/mx.svg"},{"id":"marshall-islands","url":"assets/world/flags/mh.svg"},{"id":"north-macedonia","url":"assets/world/flags/mk.svg"},{"id":"mali","url":"assets/world/flags/ml.svg"},{"id":"malta","url":"assets/world/flags/mt.svg"},{"id":"myanmar","url":"assets/world/flags/mm.svg"},{"id":"montenegro","url":"assets/world/flags/me.svg"},{"id":"mongolia","url":"assets/world/flags/mn.svg"},{"id":"mozambique","url":"assets/world/flags/mz.svg"},{"id":"mauritania","url":"assets/world/flags/mr.svg"},{"id":"mauritius","url":"assets/world/flags/mu.svg"},{"id":"malawi","url":"assets/world/flags/mw.svg"},{"id":"malaysia","url":"assets/world/flags/my.svg"},{"id":"namibia","url":"assets/world/flags/na.svg"},{"id":"niger","url":"assets/world/flags/ne.svg"},{"id":"nigeria","url":"assets/world/flags/ng.svg"},{"id":"nicaragua","url":"assets/world/flags/ni.svg"},{"id":"netherlands","url":"assets/world/flags/nl.svg"},{"id":"norway","url":"assets/world/flags/no.svg"},{"id":"nepal","url":"assets/world/flags/np.svg"},{"id":"nauru","url":"assets/world/flags/nr.svg"},{"id":"new-zealand","url":"assets/world/flags/nz.svg"},{"id":"oman","url":"assets/world/flags/om.svg"},{"id":"pakistan","url":"assets/world/flags/pk.svg"},{"id":"panama","url":"assets/world/flags/pa.svg"},{"id":"peru","url":"assets/world/flags/pe.svg"},{"id":"philippines","url":"assets/world/flags/ph.svg"},{"id":"palau","url":"assets/world/flags/pw.svg"},{"id":"papua-new-guinea","url":"assets/world/flags/pg.svg"},{"id":"poland","url":"assets/world/flags/pl.svg"},{"id":"north-korea","url":"assets/world/flags/kp.svg"},{"id":"portugal","url":"assets/world/flags/pt.svg"},{"id":"paraguay","url":"assets/world/flags/py.svg"},{"id":"palestine","url":"assets/world/flags/ps.svg"},{"id":"qatar","url":"assets/world/flags/qa.svg"},{"id":"romania","url":"assets/world/flags/ro.svg"},{"id":"russia","url":"assets/world/flags/ru.svg"},{"id":"rwanda","url":"assets/world/flags/rw.svg"},{"id":"saudi-arabia","url":"assets/world/flags/sa.svg"},{"id":"sudan","url":"assets/world/flags/sd.svg"},{"id":"senegal","url":"assets/world/flags/sn.svg"},{"id":"singapore","url":"assets/world/flags/sg.svg"},{"id":"solomon-islands","url":"assets/world/flags/sb.svg"},{"id":"sierra-leone","url":"assets/world/flags/sl.svg"},{"id":"el-salvador","url":"assets/world/flags/sv.svg"},{"id":"san-marino","url":"assets/world/flags/sm.svg"},{"id":"somalia","url":"assets/world/flags/so.svg"},{"id":"serbia","url":"assets/world/flags/rs.svg"},{"id":"south-sudan","url":"assets/world/flags/ss.svg"},{"id":"s-o-tom-and-pr-ncipe","url":"assets/world/flags/st.svg"},{"id":"suriname","url":"assets/world/flags/sr.svg"},{"id":"slovakia","url":"assets/world/flags/sk.svg"},{"id":"slovenia","url":"assets/world/flags/si.svg"},{"id":"sweden","url":"assets/world/flags/se.svg"},{"id":"eswatini","url":"assets/world/flags/sz.svg"},{"id":"seychelles","url":"assets/world/flags/sc.svg"},{"id":"syria","url":"assets/world/flags/sy.svg"},{"id":"chad","url":"assets/world/flags/td.svg"},{"id":"togo","url":"assets/world/flags/tg.svg"},{"id":"thailand","url":"assets/world/flags/th.svg"},{"id":"tajikistan","url":"assets/world/flags/tj.svg"},{"id":"turkmenistan","url":"assets/world/flags/tm.svg"},{"id":"timor-leste","url":"assets/world/flags/tl.svg"},{"id":"tonga","url":"assets/world/flags/to.svg"},{"id":"trinidad-and-tobago","url":"assets/world/flags/tt.svg"},{"id":"tunisia","url":"assets/world/flags/tn.svg"},{"id":"t-rkiye","url":"assets/world/flags/tr.svg"},{"id":"tuvalu","url":"assets/world/flags/tv.svg"},{"id":"tanzania","url":"assets/world/flags/tz.svg"},{"id":"uganda","url":"assets/world/flags/ug.svg"},{"id":"ukraine","url":"assets/world/flags/ua.svg"},{"id":"uruguay","url":"assets/world/flags/uy.svg"},{"id":"united-states","url":"assets/world/flags/us.svg"},{"id":"uzbekistan","url":"assets/world/flags/uz.svg"},{"id":"vatican-city","url":"assets/world/flags/va.svg"},{"id":"saint-vincent-and-the-grenadines","url":"assets/world/flags/vc.svg"},{"id":"venezuela","url":"assets/world/flags/ve.svg"},{"id":"vietnam","url":"assets/world/flags/vn.svg"},{"id":"vanuatu","url":"assets/world/flags/vu.svg"},{"id":"samoa","url":"assets/world/flags/ws.svg"},{"id":"yemen","url":"assets/world/flags/ye.svg"},{"id":"south-africa","url":"assets/world/flags/za.svg"},{"id":"zambia","url":"assets/world/flags/zm.svg"},{"id":"zimbabwe","url":"assets/world/flags/zw.svg"}],async function(url){
+        if(!window.FF_BOOT_IMAGES.has(url))window.FF_BOOT_IMAGES.set(url,(async function(){
+          for(var attempt=0;attempt<3;attempt++){
+            var image=new Image();image.fetchPriority='high';image.src=url+(attempt?'?ff-retry='+attempt:'');
+            try{await image.decode();return image;}catch(error){if(attempt===2)throw error;}
+          }
+        })());
+        return window.FF_BOOT_IMAGES.get(url);
+      });
+      window.FF_BOOT_CANVAS=canvas;window.FF_BOOT_COUNTRIES=owner.lastLoadingCountries.slice();
+      var background=overlay.querySelector('.boot-background');background.src=canvas.toDataURL('image/png');await background.decode();
+      overlay.dataset.ready='true';performance.mark('ff-loader-art-ready');
+    });
+    window.FF_BOOT_READY.then(async function(){
+      // Delay game downloads until every visible loader image has decoded.
+      await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
+      // Fetch in parallel while executing in dependency order, on source hosting too.
+      await Promise.all(Array.from(document.querySelectorAll('script[data-game-src]'),function(node){
+        return new Promise(function(resolve,reject){var script=document.createElement('script');script.async=false;script.src=node.dataset.gameSrc;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+      }));
+    }).catch(function(){overlay.setAttribute('role','button');overlay.setAttribute('aria-label','Retry loading game');var retry=document.createElement('button');retry.textContent='Tap to retry';retry.style.cssText='position:absolute;top:72%;left:50%;transform:translateX(-50%);padding:12px 24px;border:0;border-radius:24px;background:#fff4b7;color:#51366e;font:600 20px sans-serif';overlay.appendChild(retry);overlay.onclick=function(){location.reload();};});
+  })();
+  </script>
 </body>
 </html>

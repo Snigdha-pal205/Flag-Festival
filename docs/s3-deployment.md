@@ -64,3 +64,5 @@ python3 scripts/build-s3.py
 ```
 
 The lossless artwork step needs `cwebp` and Python Pillow. Building existing checked-in resources still needs only Python 3. Keep `.bin` files as ordinary `application/octet-stream` objects: their gzip content is decoded explicitly by the game, so do not add `Content-Encoding: gzip` to these files.
+
+The HTML startup stage loads and decodes the logo, bar, background, and three randomized flag decorations before starting the game scripts. A lightweight CSS animation appears immediately while that artwork downloads. The same decoded images and composed canvas are handed to the game, preventing a second partial loading screen. Source hosting fetches game scripts in parallel with ordered execution; the S3 build retains one versioned bundle.

@@ -48,6 +48,11 @@
         previewImage.setAttribute('href',canvas.toDataURL('image/png'));
         this.loadingCountries=FF.entrance.lastLoadingCountries.slice();
       });
+      // Keep the complete HTML loader above the canvas until its SVG replacements
+      // have received their already-decoded artwork and a frame has painted.
+      Promise.all(['badge','loading-frame-v3','loading-fill-aqua'].map(name=>FF.assets.image('assets/intro/'+name+'.png'))).then(()=>{
+        requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById('boot-loader')?.remove()));
+      });
       let displayed = 0, resourcesReady = false;
       let soundEnabled = FF.audio.isUnlocked(), unlocking = false, resolveSound;
       const soundReady = new Promise(resolve => { resolveSound = resolve; });

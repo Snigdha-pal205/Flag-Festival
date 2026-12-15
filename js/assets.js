@@ -7,7 +7,7 @@
     const image=window.FF_LOSSLESS_MAP?.[clean];
     return window.FF_ASSET_MAP?.[image||clean]||image||path;
   };
-  const A=FF.assets={progress:0,images:new Map()};
+  const A=FF.assets={progress:0,images:new Map(window.FF_BOOT_IMAGES||[])};
   A.image=function(path){
     const url=FF.asset(path);
     if(!this.images.has(url))this.images.set(url,(async()=>{

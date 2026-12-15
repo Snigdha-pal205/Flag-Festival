@@ -16,9 +16,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const sleep=ms=
  await call('Page.enable');await call('Page.bringToFront');await call('Runtime.enable');await call('Network.enable');await call('Network.clearBrowserCache');await call('Network.setCacheDisabled',{cacheDisabled:false});
  await call('Network.emulateNetworkConditions',{offline:false,latency:60,downloadThroughput:4*1024*1024,uploadThroughput:1024*1024,connectionType:'wifi'});
  await call('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:3,mobile:true});
- const url=process.env.FF_GAME_URL||'http://127.0.0.1:8081/',start=Date.now();await call('Page.navigate',{url:url+'?debug=1'});
+ const url=process.env.FF_GAME_URL||'http://127.0.0.1:8081/',start=Date.now();await call('Page.navigate',{url:url});
+ await until('document.getElementById("boot-loader")?.dataset.ready==="true"');
+ const loaderMs=Math.round(await run("performance.getEntriesByName('ff-loader-art-ready')[0].startTime"));
+ const bootShot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/ff-loader-first.png',Buffer.from(bootShot.data,'base64'));
  await until('window.FF?.story?.Opening&&FF.current instanceof FF.story.Opening');
  const coldMs=Date.now()-start,coldBytes=bytes;phase='opening';
+ assert(await run(`performance.getEntriesByType('resource').filter(r=>r.initiatorType==='script').every(r=>r.startTime>=performance.getEntriesByName('ff-loader-art-ready')[0].startTime)`),'Game scripts must wait for the complete decoded loader');
  assert(![...requests.values()].some(r=>/mesh-model[^/]*\.json/.test(r.url)),'Original 34MB JSON must not download');
  assert(await run('FF.entrance.progress===1&&FF.Explorer.progress===1'));
  for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x:640,y:330,button:'left',clickCount:1});
@@ -30,6 +34,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const sleep=ms=
  assert.deepEqual(late,[],'Map must not fetch visible images after leaving opening');assert.deepEqual(errors,[]);
  const paths=[...requests.values()].filter(r=>r.url.startsWith(url)).map(r=>new URL(r.url).pathname);
  if(url.includes('8081'))assert(paths.filter(p=>p.startsWith('/assets/')).every(p=>/^\/assets\/[a-z0-9.-]+$/.test(p)));
- console.log(JSON.stringify({url,coldMs,coldBytes,requests:requests.size,lateMapImages:late,recoveredHttpFailures:httpFailures,errors}));
+ console.log(JSON.stringify({url,loaderMs,coldMs,coldBytes,requests:requests.size,lateMapImages:late,recoveredHttpFailures:httpFailures,errors}));
  await call('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});ws.close();await fetch(base+'/json/close/'+target.id);
 })().catch(e=>{console.error(e);process.exit(1)});

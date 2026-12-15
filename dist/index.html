@@ -12,34 +12,46 @@
   <meta name="apple-mobile-web-app-title" content="Flag Festival">
   <link rel="apple-touch-icon" href="assets/icon-180-911c13f58f60.png">
   <link rel="icon" type="image/png" href="assets/icon-192-cd88bf6fdde8.png">
-  <link rel="preload" as="image" href="assets/intro-loading-world-clean-v2-c6edc0549d45.webp">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/intro-badge-22b1840f07b0.webp">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/intro-loading-frame-v3-ec71a14f20a8.webp">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/intro-loading-fill-aqua-1d7febd0bdc8.webp">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/intro-loading-world-clean-v2-c6edc0549d45.webp">
   <title>Flag Festival</title>
   <link rel="stylesheet" href="styles-093048431ed2.css">
-  <link rel="modulepreload" href="assets/sparky-export-pack-859fc134ec64-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-player-81333b27bba4-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-09-lucas-shape-first-shape-profile-5d99e8a3c53c-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-connected-arm-skin-972316bff8d6-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-continuous-sleeve-garment-7cff52c3b999-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-face-reference-fit-eed3d015e948-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-holding-hands-e9108fc82c53-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-limb-field-53a682d1d731-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-measured-arm-source-afae65f85dac-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-measured-arms-eea5ff72d2a9-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-motion-fit-field-6c2db03cc815-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-motion-fit-geometry-d03d175631d9-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-motion-fit-painted-54c3886f9834-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-motion-fit-shorts-v2-a8ae62e9b25c-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-player-5fc0e48c72d7-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-prop-layer-5b37751ec368-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-character-upgrade-12-sparky-final-shape-profile-35af74551693-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-runtime-motion-fit-review-b0b492ea4ac7-dfcab37fbb.js">
-  <link rel="modulepreload" href="assets/sparky-zip-c3fd00dc55f9-dfcab37fbb.js">
-  <link rel="preload" as="image" href="assets/intro-badge-22b1840f07b0.webp">
-  <link rel="preload" as="image" href="assets/intro-loading-world-clean-v2-c6edc0549d45.webp">
-  <link rel="preload" as="image" href="assets/intro-loading-frame-v3-ec71a14f20a8.webp">
-  <link rel="preload" as="image" href="assets/intro-loading-fill-aqua-1d7febd0bdc8.webp">
+
 </head>
 <body class="story-opening">
+  <!-- This small loader runs before the renderer, character runtime, or world data. -->
+  <div id="boot-loader" role="status" aria-label="Loading Flag Festival">
+    <div class="boot-wait" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="boot-art">
+      <img class="boot-background" data-boot-image="assets/intro-loading-world-clean-v2-c6edc0549d45.webp" alt="">
+      <svg id="boot-stage" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <svg id="boot-badge" x="345" y="151" width="590" height="199" viewBox="22 0 2147 723">
+          <image width="2172" height="724" data-boot-image="assets/intro-badge-22b1840f07b0.webp"/>
+        </svg>
+        <svg id="boot-frame" x="440" y="520" width="400" height="34.3" viewBox="31 272 2111 181">
+          <image width="2172" height="724" data-boot-image="assets/intro-loading-frame-v3-ec71a14f20a8.webp"/>
+        </svg>
+        <svg id="boot-fill" x="447.4" y="526.4" width="54" height="22" viewBox="26 300 2120 124" preserveAspectRatio="none">
+          <image width="2172" height="724" data-boot-image="assets/intro-loading-fill-aqua-1d7febd0bdc8.webp"/>
+        </svg>
+      </svg>
+    </div>
+  </div>
+  <style>
+    #boot-loader{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 38%,#9bdcf1,#4398bd 70%,#26698c);overflow:hidden}
+    #boot-loader .boot-art{position:absolute;inset:0;visibility:hidden}
+    #boot-loader[data-ready] .boot-art{visibility:visible}
+    #boot-loader .boot-background{width:100%;height:100%;object-fit:cover}
+    #boot-loader .boot-art > svg{position:absolute;inset:0;width:100%;height:100%}
+    #boot-loader .boot-wait{position:absolute;left:50%;top:69%;transform:translate(-50%,-50%);display:flex;gap:9px;z-index:1}
+    #boot-loader .boot-wait i{width:10px;height:10px;border-radius:50%;background:#fff4b7;animation:boot-pulse 1s ease-in-out infinite}
+    #boot-loader .boot-wait i:nth-child(2){animation-delay:.15s}#boot-loader .boot-wait i:nth-child(3){animation-delay:.3s}
+    #boot-loader[data-ready] .boot-wait{top:68%;transform:translate(-50%,-50%) scale(.65)}
+    @keyframes boot-pulse{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-6px)}}
+    @media(prefers-reduced-motion:reduce){#boot-loader .boot-wait i{animation:none}}
+  </style>
   <div id="wrap">
     <svg id="stage" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
@@ -59,6 +71,118 @@
   </div>
 
   <!-- Update the shared version when app scripts change so cached map data and rendering code stay in sync. -->
-  <script defer src="app-31ec5a6f9dfc.js"></script>
+  <script>
+  // Shared compositor: loader flags and puzzle pieces are ready on first reveal.
+  window.FFComposeLoading=async function(background,catalog,loadImage){
+    function shuffle(values){var out=values.slice();for(var i=out.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
+      let previous=this.lastLoadingCountries||[];
+      try { previous=JSON.parse(localStorage.getItem('ff-loading-countries')||'[]'); } catch (_) {}
+      const pool=catalog.filter(c=>!previous.includes(c.id));
+      const countries=shuffle(pool).slice(0,3);
+      this.lastLoadingCountries=countries.map(c=>c.id);
+      try { localStorage.setItem('ff-loading-countries',JSON.stringify(this.lastLoadingCountries)); } catch (_) {}
+      const images=await Promise.all(countries.map(country=>loadImage(country.url)));
+      const canvas=document.createElement('canvas');canvas.width=1672;canvas.height=941;
+      const ctx=canvas.getContext('2d');ctx.drawImage(background,0,0,1672,941);
+      const flag=(image,quad,width,height,hoist=false)=>{
+        ctx.save();const [a,b,d]=quad;
+        ctx.transform((b[0]-a[0])/width,(b[1]-a[1])/width,(d[0]-a[0])/height,(d[1]-a[1])/height,a[0],a[1]);
+        const scale=Math.min(width/image.naturalWidth,height/image.naturalHeight),w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+        const x=hoist?0:(width-w)/2,y=hoist?0:(height-h)/2;
+        ctx.shadowColor='rgba(65,43,21,.15)';ctx.shadowBlur=4;ctx.shadowOffsetY=2;
+        ctx.drawImage(image,x,y,w,h);ctx.shadowColor='transparent';
+        ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+        const shine=ctx.createLinearGradient(0,0,width,height);shine.addColorStop(0,'rgba(255,255,255,.17)');shine.addColorStop(.5,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(35,22,10,.08)');
+        ctx.fillStyle=shine;ctx.fillRect(x,y,w,h);ctx.restore();
+      };
+      // Both left-hand puzzle displays are composed from real, changing flag art too.
+      const puzzle=(image,matrix,loose)=>{
+        const art=document.createElement('canvas');art.width=480;art.height=320;
+        const ac=art.getContext('2d');ac.scale(2,2);ac.fillStyle='#fff7df';ac.fillRect(0,0,240,160);
+        const fit=Math.min(240/image.naturalWidth,160/image.naturalHeight),w=image.naturalWidth*fit,h=image.naturalHeight*fit;
+        ac.drawImage(image,(240-w)/2,(160-h)/2,w,h);
+        const paths=[
+          'M0 0H120V26C120 30 136 22 136 40C136 58 120 50 120 54V80H78C74 80 84 96 60 96C36 96 46 80 42 80H0Z',
+          'M120 0H240V80H198C194 80 204 64 180 64C156 64 166 80 162 80H120V54C120 50 136 58 136 40C136 22 120 30 120 26Z',
+          'M0 80H42C46 80 36 96 60 96C84 96 74 80 78 80H120V106C120 110 104 102 104 120C104 138 120 130 120 134V160H0Z',
+          'M120 80H162C166 80 156 64 180 64C204 64 194 80 198 80H240V160H120V134C120 130 104 138 104 120C104 102 120 110 120 106Z'
+        ];
+        ctx.save();ctx.transform(...matrix);
+        paths.forEach((d,i)=>{
+          const path=new Path2D(d),col=i%2,row=Math.floor(i/2);
+          ctx.save();ctx.translate((col?1:-1)*(loose?7:.8),(row?1:-1)*(loose?6:.8));
+          ctx.save();ctx.translate(0,loose?5:2);ctx.fillStyle='#a76b28';ctx.shadowColor='rgba(70,40,13,.3)';ctx.shadowBlur=loose?5:2;ctx.shadowOffsetY=3;ctx.fill(path);ctx.restore();
+          ctx.save();ctx.clip(path);ctx.drawImage(art,0,0,240,160);
+          const shine=ctx.createLinearGradient(0,0,80,160);shine.addColorStop(0,'rgba(255,255,255,.22)');shine.addColorStop(.5,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(44,22,0,.1)');
+          ctx.fillStyle=shine;ctx.fillRect(0,0,240,160);ctx.restore();
+          ctx.strokeStyle='rgba(255,239,192,.75)';ctx.lineWidth=loose?2:1;ctx.stroke(path);ctx.restore();
+        });ctx.restore();
+      };
+      puzzle(images[0],[1.15,-.12,.60,.65,70,440],true);
+      puzzle(images[1],[.64,-.05,.18,1,218,653],false);
+      // The easel uses one accurate flag; two different flags decorate the sky above it.
+      flag(images[0],[[1366,385],[1566,398],[1328,532]],210,147);
+      const poles=[[[1286,205],[1315,342]],[[1415,237],[1395,344]]];
+      poles.forEach(([top,bottom])=>{
+        ctx.strokeStyle='#70421f';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(...bottom);ctx.lineTo(...top);ctx.stroke();
+        ctx.strokeStyle='#dfac51';ctx.lineWidth=2;ctx.stroke();
+        ctx.fillStyle='#f5c55e';ctx.beginPath();ctx.arc(...top,4,0,Math.PI*2);ctx.fill();
+      });
+      flag(images[1],[[1287,211],[1379,223],[1303,275]],94,64,true);
+      flag(images[2],[[1415,243],[1505,261],[1405,302]],92,62,true);
+      return canvas;
+  };
+  </script>
+  <script type="text/plain" data-game-src="app-7e0ae4deeac8.js"></script>
+  <script>
+  (function(){
+    var overlay=document.getElementById('boot-loader');
+    function layoutBoot(){
+      if(!overlay.isConnected){window.removeEventListener('resize',layoutBoot);return;}
+      var vw=720*innerWidth/innerHeight,portrait=vw<780;
+      document.getElementById('boot-stage').setAttribute('viewBox',portrait?[640-vw/2,0,vw,720].join(' '):'0 0 1280 720');
+      var w=portrait?Math.min(590,vw-50):590,bw=portrait?Math.min(270,vw-64):400;
+      function box(id,x,y,width,height){var el=document.getElementById(id);Object.entries({x:x,y:y,width:width,height:height}).forEach(function(pair){el.setAttribute(pair[0],pair[1]);});}
+      box('boot-badge',640-w/2,portrait?85:151,w,w*723/2147);
+      box('boot-frame',640-bw/2,portrait?555:520,bw,bw*181/2111);
+      box('boot-fill',640-bw/2+7.4*bw/400,(portrait?555:520)+6.4*bw/400,54*bw/400,22*bw/400);
+    }
+    layoutBoot();window.addEventListener('resize',layoutBoot);
+    window.FF_BOOT_IMAGES=new Map();
+    window.FF_BOOT_READY=Promise.all(Array.from(overlay.querySelectorAll('[data-boot-image]'),function(node){
+      var url=node.dataset.bootImage;
+      var job=(async function(){
+        for(var attempt=0;attempt<3;attempt++){
+          var image=new Image();image.fetchPriority='high';image.src=url+(attempt?'?ff-retry='+attempt:'');
+          try{await image.decode();node.setAttribute(node.tagName==='IMG'?'src':'href',image.src);return image;}
+          catch(error){if(attempt===2)throw error;await new Promise(function(resolve){setTimeout(resolve,200);});}
+        }
+      })();
+      window.FF_BOOT_IMAGES.set(url,job);return job;
+    })).then(async function(images){
+      var owner={};
+      var canvas=await window.FFComposeLoading.call(owner,images[0],[{"id":"afghanistan","url":"assets/world-flags-af-df9e4177d2ca.svg"},{"id":"angola","url":"assets/world-flags-ao-4c303bdcb88a.svg"},{"id":"albania","url":"assets/world-flags-al-9e00bfa393c4.svg"},{"id":"andorra","url":"assets/world-flags-ad-4bd80209ab5b.svg"},{"id":"united-arab-emirates","url":"assets/world-flags-ae-4cbd843ba82e.svg"},{"id":"argentina","url":"assets/world-flags-ar-ecdd45e5a779.svg"},{"id":"armenia","url":"assets/world-flags-am-b52bf90a8165.svg"},{"id":"antigua-and-barbuda","url":"assets/world-flags-ag-e795bcd1c801.svg"},{"id":"australia","url":"assets/world-flags-au-bd6f1a9373e0.svg"},{"id":"austria","url":"assets/world-flags-at-28306a3d65e2.svg"},{"id":"azerbaijan","url":"assets/world-flags-az-1a04b7f55b87.svg"},{"id":"burundi","url":"assets/world-flags-bi-0424fb4c0ea6.svg"},{"id":"belgium","url":"assets/world-flags-be-cedd0a665a0a.svg"},{"id":"benin","url":"assets/world-flags-bj-2ba39307b70c.svg"},{"id":"burkina-faso","url":"assets/world-flags-bf-c5b9f9c72c41.svg"},{"id":"bangladesh","url":"assets/world-flags-bd-490517f9cb36.svg"},{"id":"bulgaria","url":"assets/world-flags-bg-345bc76ab317.svg"},{"id":"bahrain","url":"assets/world-flags-bh-747e9450a3be.svg"},{"id":"bahamas","url":"assets/world-flags-bs-5c01acd2e7c4.svg"},{"id":"bosnia-and-herzegovina","url":"assets/world-flags-ba-1c097dff94ee.svg"},{"id":"belarus","url":"assets/world-flags-by-e23393e407d5.svg"},{"id":"belize","url":"assets/world-flags-bz-f2d8f9960059.svg"},{"id":"bolivia","url":"assets/world-flags-bo-a6ccf5cc2195.svg"},{"id":"brazil","url":"assets/world-flags-br-f3ec9e5b0404.svg"},{"id":"barbados","url":"assets/world-flags-bb-d1ff17c3a155.svg"},{"id":"brunei","url":"assets/world-flags-bn-dee8a70779d3.svg"},{"id":"bhutan","url":"assets/world-flags-bt-a5be43aa874d.svg"},{"id":"botswana","url":"assets/world-flags-bw-e24dca30a7fc.svg"},{"id":"central-african-republic","url":"assets/world-flags-cf-6a681c59df0e.svg"},{"id":"canada","url":"assets/world-flags-ca-5e20d135da10.svg"},{"id":"switzerland","url":"assets/world-flags-ch-4c6adad3941f.svg"},{"id":"chile","url":"assets/world-flags-cl-bac827bc619f.svg"},{"id":"china","url":"assets/world-flags-cn-6bc6696ff46f.svg"},{"id":"ivory-coast","url":"assets/world-flags-ci-d7f52c57bf9d.svg"},{"id":"cameroon","url":"assets/world-flags-cm-7dededfb0347.svg"},{"id":"dr-congo","url":"assets/world-flags-cd-bb659cd27a4b.svg"},{"id":"congo","url":"assets/world-flags-cg-ace407160e76.svg"},{"id":"colombia","url":"assets/world-flags-co-6de08e626dc2.svg"},{"id":"comoros","url":"assets/world-flags-km-7242420248f1.svg"},{"id":"cape-verde","url":"assets/world-flags-cv-3297bdc9b5d5.svg"},{"id":"costa-rica","url":"assets/world-flags-cr-271e538f8cee.svg"},{"id":"cuba","url":"assets/world-flags-cu-515d1d55fb5d.svg"},{"id":"cyprus","url":"assets/world-flags-cy-2dde527a4b52.svg"},{"id":"czechia","url":"assets/world-flags-cz-a71bcb7e9722.svg"},{"id":"germany","url":"assets/world-flags-de-2a4fa7f09552.svg"},{"id":"djibouti","url":"assets/world-flags-dj-3833f14a3e44.svg"},{"id":"dominica","url":"assets/world-flags-dm-cdcbb6cff781.svg"},{"id":"denmark","url":"assets/world-flags-dk-dc4827058fb3.svg"},{"id":"dominican-republic","url":"assets/world-flags-do-a23babc0d52b.svg"},{"id":"algeria","url":"assets/world-flags-dz-de1442010432.svg"},{"id":"ecuador","url":"assets/world-flags-ec-f6f0389ea432.svg"},{"id":"egypt","url":"assets/world-flags-eg-f157fdd22af1.svg"},{"id":"eritrea","url":"assets/world-flags-er-b66fe9984345.svg"},{"id":"spain","url":"assets/world-flags-es-e6ce1922eba6.svg"},{"id":"estonia","url":"assets/world-flags-ee-e084ea92ab4c.svg"},{"id":"ethiopia","url":"assets/world-flags-et-a542ea1e176d.svg"},{"id":"finland","url":"assets/world-flags-fi-2f57f5b4ec39.svg"},{"id":"fiji","url":"assets/world-flags-fj-e56beb72207f.svg"},{"id":"france","url":"assets/world-flags-fr-7504bdf1bc9b.svg"},{"id":"micronesia","url":"assets/world-flags-fm-d084ae191a76.svg"},{"id":"gabon","url":"assets/world-flags-ga-3d8b5561eb66.svg"},{"id":"united-kingdom","url":"assets/world-flags-gb-910e4fa63fb7.svg"},{"id":"georgia","url":"assets/world-flags-ge-f8d487ea68fb.svg"},{"id":"ghana","url":"assets/world-flags-gh-a5bd06898354.svg"},{"id":"guinea","url":"assets/world-flags-gn-4a83ca2aed02.svg"},{"id":"gambia","url":"assets/world-flags-gm-786b8fa58a01.svg"},{"id":"guinea-bissau","url":"assets/world-flags-gw-6cba42f12491.svg"},{"id":"equatorial-guinea","url":"assets/world-flags-gq-f7daaac491b0.svg"},{"id":"greece","url":"assets/world-flags-gr-86cce2a11b19.svg"},{"id":"grenada","url":"assets/world-flags-gd-562a5d034344.svg"},{"id":"guatemala","url":"assets/world-flags-gt-7a143a29f708.svg"},{"id":"guyana","url":"assets/world-flags-gy-900f15b29ee6.svg"},{"id":"honduras","url":"assets/world-flags-hn-f5d9c7b02452.svg"},{"id":"croatia","url":"assets/world-flags-hr-ecd619e1013f.svg"},{"id":"haiti","url":"assets/world-flags-ht-3a120d1b8ae1.svg"},{"id":"hungary","url":"assets/world-flags-hu-1c231bfcc225.svg"},{"id":"indonesia","url":"assets/world-flags-id-83bd1b9215c4.svg"},{"id":"india","url":"assets/world-flags-in-ef3efcee2166.svg"},{"id":"ireland","url":"assets/world-flags-ie-82847f565fd1.svg"},{"id":"iran","url":"assets/world-flags-ir-0f20ddf15daa.svg"},{"id":"iraq","url":"assets/world-flags-iq-4d41f43f997d.svg"},{"id":"iceland","url":"assets/world-flags-is-2f4de4153dd4.svg"},{"id":"israel","url":"assets/world-flags-il-14a4df274e78.svg"},{"id":"italy","url":"assets/world-flags-it-15777a0dc5a5.svg"},{"id":"jamaica","url":"assets/world-flags-jm-cc81c5e39f3a.svg"},{"id":"jordan","url":"assets/world-flags-jo-5fa2461d0535.svg"},{"id":"japan","url":"assets/world-flags-jp-3ecfe5fb3261.svg"},{"id":"kazakhstan","url":"assets/world-flags-kz-209100140117.svg"},{"id":"kenya","url":"assets/world-flags-ke-fa900bbcecca.svg"},{"id":"kyrgyzstan","url":"assets/world-flags-kg-ea1f1e13a990.svg"},{"id":"cambodia","url":"assets/world-flags-kh-245858b7345e.svg"},{"id":"kiribati","url":"assets/world-flags-ki-264b8dcc3bc4.svg"},{"id":"saint-kitts-and-nevis","url":"assets/world-flags-kn-03af4c3390aa.svg"},{"id":"south-korea","url":"assets/world-flags-kr-cc39b7490a89.svg"},{"id":"kuwait","url":"assets/world-flags-kw-0e2c8ac36988.svg"},{"id":"laos","url":"assets/world-flags-la-6c5ae3648ab1.svg"},{"id":"lebanon","url":"assets/world-flags-lb-2068513eca86.svg"},{"id":"liberia","url":"assets/world-flags-lr-69db91bd9390.svg"},{"id":"libya","url":"assets/world-flags-ly-0096c87d6d96.svg"},{"id":"saint-lucia","url":"assets/world-flags-lc-a5a4cc02cd45.svg"},{"id":"liechtenstein","url":"assets/world-flags-li-88f34e0aa148.svg"},{"id":"sri-lanka","url":"assets/world-flags-lk-099fd7a4517b.svg"},{"id":"lesotho","url":"assets/world-flags-ls-cc5763382f84.svg"},{"id":"lithuania","url":"assets/world-flags-lt-429d40e37010.svg"},{"id":"luxembourg","url":"assets/world-flags-lu-3ad3137b8b0d.svg"},{"id":"latvia","url":"assets/world-flags-lv-442240b6d0d4.svg"},{"id":"morocco","url":"assets/world-flags-ma-bde8b96d19af.svg"},{"id":"monaco","url":"assets/world-flags-mc-8ffb26766aa8.svg"},{"id":"moldova","url":"assets/world-flags-md-cbcc70ada50e.svg"},{"id":"madagascar","url":"assets/world-flags-mg-4d1570ba3893.svg"},{"id":"maldives","url":"assets/world-flags-mv-8b2f4dfc800d.svg"},{"id":"mexico","url":"assets/world-flags-mx-0c57c70b48c4.svg"},{"id":"marshall-islands","url":"assets/world-flags-mh-12ca33cef77c.svg"},{"id":"north-macedonia","url":"assets/world-flags-mk-7d69a93b4da1.svg"},{"id":"mali","url":"assets/world-flags-ml-8aae6052300f.svg"},{"id":"malta","url":"assets/world-flags-mt-7c7f9a96502c.svg"},{"id":"myanmar","url":"assets/world-flags-mm-8315285390cf.svg"},{"id":"montenegro","url":"assets/world-flags-me-699a6eeb24d2.svg"},{"id":"mongolia","url":"assets/world-flags-mn-c9a6196e563c.svg"},{"id":"mozambique","url":"assets/world-flags-mz-f0e896e4c587.svg"},{"id":"mauritania","url":"assets/world-flags-mr-7a0f5ab104f8.svg"},{"id":"mauritius","url":"assets/world-flags-mu-90a665aec32d.svg"},{"id":"malawi","url":"assets/world-flags-mw-95b9a2a516de.svg"},{"id":"malaysia","url":"assets/world-flags-my-9fa200439443.svg"},{"id":"namibia","url":"assets/world-flags-na-6a26bce54882.svg"},{"id":"niger","url":"assets/world-flags-ne-b01f27fd487b.svg"},{"id":"nigeria","url":"assets/world-flags-ng-e57d72a09cc4.svg"},{"id":"nicaragua","url":"assets/world-flags-ni-45740c163a6f.svg"},{"id":"netherlands","url":"assets/world-flags-nl-0d04d9eadc49.svg"},{"id":"norway","url":"assets/world-flags-no-24aea913a6de.svg"},{"id":"nepal","url":"assets/world-flags-np-b3b01a680643.svg"},{"id":"nauru","url":"assets/world-flags-nr-7575fd4dfb8b.svg"},{"id":"new-zealand","url":"assets/world-flags-nz-521f4614597a.svg"},{"id":"oman","url":"assets/world-flags-om-a80f8ec8b7d0.svg"},{"id":"pakistan","url":"assets/world-flags-pk-c7cd484b294c.svg"},{"id":"panama","url":"assets/world-flags-pa-04a35515722e.svg"},{"id":"peru","url":"assets/world-flags-pe-03ea831319ec.svg"},{"id":"philippines","url":"assets/world-flags-ph-2c3e78181425.svg"},{"id":"palau","url":"assets/world-flags-pw-193a9b4f69f0.svg"},{"id":"papua-new-guinea","url":"assets/world-flags-pg-fc734101dfda.svg"},{"id":"poland","url":"assets/world-flags-pl-608e5ed6a082.svg"},{"id":"north-korea","url":"assets/world-flags-kp-e691f1bd5630.svg"},{"id":"portugal","url":"assets/world-flags-pt-0cee5f059ba5.svg"},{"id":"paraguay","url":"assets/world-flags-py-e632a93f6e3e.svg"},{"id":"palestine","url":"assets/world-flags-ps-5be22b2bf94b.svg"},{"id":"qatar","url":"assets/world-flags-qa-64aa892eda2a.svg"},{"id":"romania","url":"assets/world-flags-ro-ea3e3c17cfd4.svg"},{"id":"russia","url":"assets/world-flags-ru-d3186a06e979.svg"},{"id":"rwanda","url":"assets/world-flags-rw-35bee586963c.svg"},{"id":"saudi-arabia","url":"assets/world-flags-sa-e07786f2d467.svg"},{"id":"sudan","url":"assets/world-flags-sd-8b93452003c1.svg"},{"id":"senegal","url":"assets/world-flags-sn-703cc723bb89.svg"},{"id":"singapore","url":"assets/world-flags-sg-3b8ae566d38d.svg"},{"id":"solomon-islands","url":"assets/world-flags-sb-13a37abe4d7f.svg"},{"id":"sierra-leone","url":"assets/world-flags-sl-022f91e79e13.svg"},{"id":"el-salvador","url":"assets/world-flags-sv-fb6edde7d035.svg"},{"id":"san-marino","url":"assets/world-flags-sm-3da871598b42.svg"},{"id":"somalia","url":"assets/world-flags-so-c3984120680e.svg"},{"id":"serbia","url":"assets/world-flags-rs-a985cc8f262e.svg"},{"id":"south-sudan","url":"assets/world-flags-ss-b38f305e6818.svg"},{"id":"s-o-tom-and-pr-ncipe","url":"assets/world-flags-st-016bd6c122b0.svg"},{"id":"suriname","url":"assets/world-flags-sr-dc01781121dc.svg"},{"id":"slovakia","url":"assets/world-flags-sk-7061dea3193d.svg"},{"id":"slovenia","url":"assets/world-flags-si-cb5fec5ac852.svg"},{"id":"sweden","url":"assets/world-flags-se-1d7c3fc0594c.svg"},{"id":"eswatini","url":"assets/world-flags-sz-2f1564cd218a.svg"},{"id":"seychelles","url":"assets/world-flags-sc-3ddf34d076f8.svg"},{"id":"syria","url":"assets/world-flags-sy-ca2804577f06.svg"},{"id":"chad","url":"assets/world-flags-td-37a4a7eb7882.svg"},{"id":"togo","url":"assets/world-flags-tg-3c1fe68986d0.svg"},{"id":"thailand","url":"assets/world-flags-th-a8df94da01c0.svg"},{"id":"tajikistan","url":"assets/world-flags-tj-1483e84402e5.svg"},{"id":"turkmenistan","url":"assets/world-flags-tm-a2a90a7f6371.svg"},{"id":"timor-leste","url":"assets/world-flags-tl-7da64a9ca06f.svg"},{"id":"tonga","url":"assets/world-flags-to-0d2711fbf225.svg"},{"id":"trinidad-and-tobago","url":"assets/world-flags-tt-3899dfac3d43.svg"},{"id":"tunisia","url":"assets/world-flags-tn-4dba7cc5500d.svg"},{"id":"t-rkiye","url":"assets/world-flags-tr-03054d924491.svg"},{"id":"tuvalu","url":"assets/world-flags-tv-7eb4dc3f0187.svg"},{"id":"tanzania","url":"assets/world-flags-tz-6535e0dc71b3.svg"},{"id":"uganda","url":"assets/world-flags-ug-f4512cc9fe38.svg"},{"id":"ukraine","url":"assets/world-flags-ua-8b72b27e5bb7.svg"},{"id":"uruguay","url":"assets/world-flags-uy-70a7ec0a17d0.svg"},{"id":"united-states","url":"assets/world-flags-us-6b234bd17b00.svg"},{"id":"uzbekistan","url":"assets/world-flags-uz-3a28b64713f7.svg"},{"id":"vatican-city","url":"assets/world-flags-va-c9752de8d480.svg"},{"id":"saint-vincent-and-the-grenadines","url":"assets/world-flags-vc-920f884361e7.svg"},{"id":"venezuela","url":"assets/world-flags-ve-ec24f2dce147.svg"},{"id":"vietnam","url":"assets/world-flags-vn-893b24ea38e9.svg"},{"id":"vanuatu","url":"assets/world-flags-vu-dfb2fbe51ad8.svg"},{"id":"samoa","url":"assets/world-flags-ws-bae8976231b0.svg"},{"id":"yemen","url":"assets/world-flags-ye-fe132d9cc0f8.svg"},{"id":"south-africa","url":"assets/world-flags-za-4d0b6e3bec69.svg"},{"id":"zambia","url":"assets/world-flags-zm-cb23a0181c34.svg"},{"id":"zimbabwe","url":"assets/world-flags-zw-2fe17954bd55.svg"}],async function(url){
+        if(!window.FF_BOOT_IMAGES.has(url))window.FF_BOOT_IMAGES.set(url,(async function(){
+          for(var attempt=0;attempt<3;attempt++){
+            var image=new Image();image.fetchPriority='high';image.src=url+(attempt?'?ff-retry='+attempt:'');
+            try{await image.decode();return image;}catch(error){if(attempt===2)throw error;}
+          }
+        })());
+        return window.FF_BOOT_IMAGES.get(url);
+      });
+      window.FF_BOOT_CANVAS=canvas;window.FF_BOOT_COUNTRIES=owner.lastLoadingCountries.slice();
+      var background=overlay.querySelector('.boot-background');background.src=canvas.toDataURL('image/png');await background.decode();
+      overlay.dataset.ready='true';performance.mark('ff-loader-art-ready');
+    });
+    window.FF_BOOT_READY.then(async function(){
+      // Delay game downloads until every visible loader image has decoded.
+      await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
+      // Fetch in parallel while executing in dependency order, on source hosting too.
+      await Promise.all(Array.from(document.querySelectorAll('script[data-game-src]'),function(node){
+        return new Promise(function(resolve,reject){var script=document.createElement('script');script.async=false;script.src=node.dataset.gameSrc;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+      }));
+    }).catch(function(){overlay.setAttribute('role','button');overlay.setAttribute('aria-label','Retry loading game');var retry=document.createElement('button');retry.textContent='Tap to retry';retry.style.cssText='position:absolute;top:72%;left:50%;transform:translateX(-50%);padding:12px 24px;border:0;border-radius:24px;background:#fff4b7;color:#51366e;font:600 20px sans-serif';overlay.appendChild(retry);overlay.onclick=function(){location.reload();};});
+  })();
+  </script>
 </body>
 </html>

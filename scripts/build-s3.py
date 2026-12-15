@@ -51,7 +51,7 @@ for p in files:
  records.append({'source':p.relative_to(ROOT).as_posix(),'file':asset_map[p.relative_to(ROOT).as_posix()],'bytes':len(data),'sha256':sha(data),'originalSha256':sha(raw),'contentType':mimetypes.guess_type(str(dest))[0] or 'application/octet-stream'})
 
 html=(ROOT/'index.html').read_text()
-scripts=re.findall(r'<script(?: defer)? src="([^"?]+)(?:\?[^\"]*)?"></script>',html)
+scripts=re.findall(r'<script(?: defer)?(?: type="text/plain")? (?:src|data-game-src)="([^"?]+)(?:\?[^\"]*)?"></script>',html)
 app='window.FF_ASSET_MAP='+json.dumps(asset_map,ensure_ascii=True,separators=(',',':'))+';\n'
 app+='\n;\n'.join((ROOT/path).read_text() for path in scripts)
 app_name='app-'+sha(app.encode())[:12]+'.js';(OUT/app_name).write_text(app)
@@ -59,14 +59,14 @@ styles=[]
 for path in re.findall(r'<link rel="stylesheet" href="([^"?]+)(?:\?[^\"]*)?">',html):
  p=ROOT/path;css=p.read_text();css=re.sub(r'url\([\'\"]?([^\'\")]+)[\'\"]?\)',lambda m:'url("'+mapped(m[1],p)+'")',css);styles.append(css)
 css='\n'.join(styles);css_name='styles-'+sha(css.encode())[:12]+'.css';(OUT/css_name).write_text(css)
-html=re.sub(r'  <script(?: defer)? src="[^\"]+"></script>\n?','',html);html=re.sub(r'  <link rel="stylesheet" href="[^\"]+">\n?','',html)
-html=html.replace('</head>','  <link rel="stylesheet" href="'+css_name+'">\n</head>');html=html.replace('</body>','  <script defer src="'+app_name+'"></script>\n</body>')
+html=re.sub(r'  <script(?: defer)?(?: type="text/plain")? (?:src|data-game-src)="[^\"]+"></script>\n?','',html);html=re.sub(r'  <link rel="stylesheet" href="[^\"]+">\n?','',html)
+html=html.replace('</head>','  <link rel="stylesheet" href="'+css_name+'">\n</head>');html=html.replace('</body>','  <script type="text/plain" data-game-src="'+app_name+'"></script>\n</body>')
 for source,target in asset_map.items():html=html.replace('"'+source+'"','"'+target+'"')
-modules=[target for source,target in asset_map.items() if source.startswith('animation/') and source.endswith('.js') and '/vendor/' not in source]
-preloads='\n'.join('  <link rel="modulepreload" href="'+p+'">' for p in modules)
-critical=['assets/intro/badge.webp','assets/intro/loading-world-clean-v2.webp','assets/intro/loading-frame-v3.webp','assets/intro/loading-fill-aqua.webp']
-preloads+='\n'+'\n'.join('  <link rel="preload" as="image" href="'+asset_map[p]+'">' for p in critical)
-html=html.replace('</head>',preloads+'\n</head>');(OUT/'index.html').write_text(html)
+preloads='' # The HTML declares only critical loader preloads; character modules wait.
+html=html.replace('</head>',preloads+'\n</head>');
+placeholder='<script type="text/plain" data-game-src="'+app_name+'"></script>'
+html=html.replace('  '+placeholder+'\n','').replace('  <script>\n  (function(){','  '+placeholder+'\n  <script>\n  (function(){',1)
+(OUT/'index.html').write_text(html)
 manifest=json_values(json.loads((ROOT/'manifest.json').read_text()),ROOT/'manifest.json');(OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=True))
 (OUT/'asset-manifest.json').write_text(json.dumps({'imagesUnchanged':image_count,'assets':records},ensure_ascii=True,separators=(',',':')))
 (OUT/'credits.txt').write_text('Flag Festival\nGame: Snigdha-pal205\nCountry catalog: mledoze/countries, ODbL; license included among the flat assets.\nGeographic data: Natural Earth 1:10m Admin 0 (public domain).\nFlag SVGs: hampusborgos/country-flags / Wikimedia Commons (public domain designs).\nFonts: Google Fonts Fredoka and Lilita One (SIL Open Font License; licenses included).\nRenderer: Three.js r158 (MIT). Character runtime: Spine 4.2; original runtime license retained in its source.\nSee repository assets/world/SOURCES.md and docs/s3-deployment.md for full provenance.\n')
