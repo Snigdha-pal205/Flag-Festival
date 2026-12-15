@@ -26,7 +26,7 @@
   P.load = function(names){
     if(!this.manifest)this.manifest=fetch(FF.asset('assets/ui/art.json')).then(r=>{if(!r.ok)throw Error('Game artwork manifest could not load');return r.json()}).then(data=>Object.assign(ART,data));
     return this.manifest.then(()=>Promise.all((names||Object.keys(ART)).map(name=>{
-      if(!imageJobs.has(name))imageJobs.set(name,FF.assets.image('assets/ui/'+name+'.png').then(image=>{this.images[name]=image;this.progress=Object.keys(this.images).length/Object.keys(ART).length;return image}));
+      if(!imageJobs.has(name))imageJobs.set(name,FF.assets.image('assets/ui/'+name+'.png').then(image=>{this.images[name]=image;this.progress=Object.keys(this.images).length/Object.keys(ART).length;return image}).catch(error=>{imageJobs.delete(name);throw error;}));
       return imageJobs.get(name);
     })));
   };
@@ -36,7 +36,7 @@
       if(!g.isConnected)return;
       const a=ART[name],b=a.bounds;
       const crop=FF.el('svg',{x,y,width:w,height:h,viewBox:`${b[0]} ${b[1]} ${b[2]-b[0]} ${b[3]-b[1]}`,preserveAspectRatio:'none',overflow:'hidden'},g);
-      FF.el('image',{href:FF.asset('assets/ui/'+name+'.png'),width:a.w,height:a.h},crop);
+      FF.el('image',{href:P.images[name].src,width:a.w,height:a.h},crop);
     };
     if(this.images[name])render();else this.load([name]).then(render);
     return g;

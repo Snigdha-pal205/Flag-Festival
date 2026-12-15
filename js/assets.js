@@ -11,8 +11,14 @@
   A.image=function(path){
     const url=FF.asset(path);
     if(!this.images.has(url))this.images.set(url,(async()=>{
-      const image=new Image();image.src=url;await image.decode();return image;
-    })());
+      for(let attempt=0;attempt<3;attempt++){
+        const image=new Image();image.src=url+(attempt?(url.includes('?')?'&':'?')+'ff-retry='+attempt:'');
+        try{await image.decode();return image;}catch(error){
+          if(attempt===2)throw Error('Artwork could not load: '+url,{cause:error});
+          await new Promise(resolve=>setTimeout(resolve,200*2**attempt));
+        }
+      }
+    })().catch(error=>{this.images.delete(url);throw error;}));
     return this.images.get(url);
   };
   A.texture=async function(texture){

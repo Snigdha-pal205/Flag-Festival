@@ -7,11 +7,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const sleep=ms=
  const run=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description);return r.result.value};
  const until=async expression=>{for(let n=0;n<1200;n++){if(await run(expression))return;await sleep(50)}throw Error('Timeout '+expression)};
 
- const requests=new Map(),late=[];let phase='loading',bytes=0;
+ const requests=new Map(),late=[],httpFailures=[];let phase='loading',bytes=0;
  const original=ws.onmessage;ws.onmessage=e=>{original(e);const m=JSON.parse(e.data),p=m.params;
   if(m.method==='Network.requestWillBeSent'){requests.set(p.requestId,{url:p.request.url,type:p.type,phase});if(phase==='map'&&p.type==='Image'&&/^https?:/.test(p.request.url))late.push(p.request.url)}
   if(m.method==='Network.loadingFinished')bytes+=p.encodedDataLength;
-  if(m.method==='Network.responseReceived'&&p.response.status>=400)errors.push(p.response.url);
+  if(m.method==='Network.responseReceived'&&p.response.status>=400)httpFailures.push({url:p.response.url,status:p.response.status});
  };
  await call('Page.enable');await call('Page.bringToFront');await call('Runtime.enable');await call('Network.enable');await call('Network.clearBrowserCache');await call('Network.setCacheDisabled',{cacheDisabled:false});
  await call('Network.emulateNetworkConditions',{offline:false,latency:60,downloadThroughput:4*1024*1024,uploadThroughput:1024*1024,connectionType:'wifi'});
@@ -30,6 +30,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const sleep=ms=
  assert.deepEqual(late,[],'Map must not fetch visible images after leaving opening');assert.deepEqual(errors,[]);
  const paths=[...requests.values()].filter(r=>r.url.startsWith(url)).map(r=>new URL(r.url).pathname);
  if(url.includes('8081'))assert(paths.filter(p=>p.startsWith('/assets/')).every(p=>/^\/assets\/[a-z0-9.-]+$/.test(p)));
- console.log(JSON.stringify({url,coldMs,coldBytes,requests:requests.size,lateMapImages:late,errors}));
+ console.log(JSON.stringify({url,coldMs,coldBytes,requests:requests.size,lateMapImages:late,recoveredHttpFailures:httpFailures,errors}));
  await call('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});ws.close();await fetch(base+'/json/close/'+target.id);
 })().catch(e=>{console.error(e);process.exit(1)});

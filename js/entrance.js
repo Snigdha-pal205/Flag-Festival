@@ -10,11 +10,8 @@
     load() {
       if (!this.loading) {
         const names = ['badge','loading-frame-v3','loading-fill-aqua','loading-world-clean-v2','space','play-orb','globe-stand']; let count = 0;
-        this.loading = Promise.all(names.map(name => new Promise((resolve, reject) => {
-          const image = new Image();
-          image.onload = () => { this.images[name] = image; this.progress = ++count / names.length; resolve(image); };
-          image.onerror = () => reject(Error('Opening artwork could not load: '+name));
-          image.src = FF.asset(ROOT + name + '.png');
+        this.loading = Promise.all(names.map(name => FF.assets.image(ROOT+name+'.png').then(image=>{
+          this.images[name]=image;this.progress=++count/names.length;return image;
         })));
       }
       return this.loading;
@@ -55,10 +52,7 @@
       const countries=FF.shuffle(pool).slice(0,3);
       this.lastLoadingCountries=countries.map(c=>c.id);
       try { localStorage.setItem('ff-loading-countries',JSON.stringify(this.lastLoadingCountries)); } catch (_) {}
-      const images=await Promise.all(countries.map(country=>new Promise((resolve,reject)=>{
-        const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Loading flag unavailable'));
-        image.src=FF.asset('assets/world/flags/'+country.iso+'.svg');
-      })));
+      const images=await Promise.all(countries.map(country=>FF.assets.image('assets/world/flags/'+country.iso+'.svg')));
       const canvas=document.createElement('canvas');canvas.width=1672;canvas.height=941;
       const ctx=canvas.getContext('2d');ctx.drawImage(this.images['loading-world-clean-v2'],0,0,1672,941);
       const flag=(image,quad,width,height,hoist=false)=>{
@@ -115,7 +109,8 @@
         viewBox: `${left} ${top} ${right-left} ${bottom-top}`,
         preserveAspectRatio: stretch ? 'none' : 'xMidYMid meet', overflow: 'hidden',
         'data-png-asset': name }, parent);
-      FF.el('image', { href: FF.asset(ROOT+name+'.png'), width: art.w, height: art.h }, node);
+      const image=FF.el('image',{width:art.w,height:art.h},node);
+      FF.assets.image(ROOT+name+'.png').then(ready=>{if(node.isConnected)image.setAttribute('href',ready.src)}).catch(()=>{});
       return node;
     },
     badge(parent, x, y, width = 700) {

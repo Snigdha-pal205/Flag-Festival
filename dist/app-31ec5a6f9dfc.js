@@ -700,8 +700,14 @@ window.FF_LOSSLESS_MAP={"assets/ui/replay.png":"assets/ui/replay.webp","assets/u
   A.image=function(path){
     const url=FF.asset(path);
     if(!this.images.has(url))this.images.set(url,(async()=>{
-      const image=new Image();image.src=url;await image.decode();return image;
-    })());
+      for(let attempt=0;attempt<3;attempt++){
+        const image=new Image();image.src=url+(attempt?(url.includes('?')?'&':'?')+'ff-retry='+attempt:'');
+        try{await image.decode();return image;}catch(error){
+          if(attempt===2)throw Error('Artwork could not load: '+url,{cause:error});
+          await new Promise(resolve=>setTimeout(resolve,200*2**attempt));
+        }
+      }
+    })().catch(error=>{this.images.delete(url);throw error;}));
     return this.images.get(url);
   };
   A.texture=async function(texture){
@@ -6729,7 +6735,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   P.load = function(names){
     if(!this.manifest)this.manifest=fetch(FF.asset('assets/ui/art.json')).then(r=>{if(!r.ok)throw Error('Game artwork manifest could not load');return r.json()}).then(data=>Object.assign(ART,data));
     return this.manifest.then(()=>Promise.all((names||Object.keys(ART)).map(name=>{
-      if(!imageJobs.has(name))imageJobs.set(name,FF.assets.image('assets/ui/'+name+'.png').then(image=>{this.images[name]=image;this.progress=Object.keys(this.images).length/Object.keys(ART).length;return image}));
+      if(!imageJobs.has(name))imageJobs.set(name,FF.assets.image('assets/ui/'+name+'.png').then(image=>{this.images[name]=image;this.progress=Object.keys(this.images).length/Object.keys(ART).length;return image}).catch(error=>{imageJobs.delete(name);throw error;}));
       return imageJobs.get(name);
     })));
   };
@@ -6739,7 +6745,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if(!g.isConnected)return;
       const a=ART[name],b=a.bounds;
       const crop=FF.el('svg',{x,y,width:w,height:h,viewBox:`${b[0]} ${b[1]} ${b[2]-b[0]} ${b[3]-b[1]}`,preserveAspectRatio:'none',overflow:'hidden'},g);
-      FF.el('image',{href:FF.asset('assets/ui/'+name+'.png'),width:a.w,height:a.h},crop);
+      FF.el('image',{href:P.images[name].src,width:a.w,height:a.h},crop);
     };
     if(this.images[name])render();else this.load([name]).then(render);
     return g;
@@ -9263,11 +9269,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     load() {
       if (!this.loading) {
         const names = ['badge','loading-frame-v3','loading-fill-aqua','loading-world-clean-v2','space','play-orb','globe-stand']; let count = 0;
-        this.loading = Promise.all(names.map(name => new Promise((resolve, reject) => {
-          const image = new Image();
-          image.onload = () => { this.images[name] = image; this.progress = ++count / names.length; resolve(image); };
-          image.onerror = () => reject(Error('Opening artwork could not load: '+name));
-          image.src = FF.asset(ROOT + name + '.png');
+        this.loading = Promise.all(names.map(name => FF.assets.image(ROOT+name+'.png').then(image=>{
+          this.images[name]=image;this.progress=++count/names.length;return image;
         })));
       }
       return this.loading;
@@ -9308,10 +9311,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const countries=FF.shuffle(pool).slice(0,3);
       this.lastLoadingCountries=countries.map(c=>c.id);
       try { localStorage.setItem('ff-loading-countries',JSON.stringify(this.lastLoadingCountries)); } catch (_) {}
-      const images=await Promise.all(countries.map(country=>new Promise((resolve,reject)=>{
-        const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Loading flag unavailable'));
-        image.src=FF.asset('assets/world/flags/'+country.iso+'.svg');
-      })));
+      const images=await Promise.all(countries.map(country=>FF.assets.image('assets/world/flags/'+country.iso+'.svg')));
       const canvas=document.createElement('canvas');canvas.width=1672;canvas.height=941;
       const ctx=canvas.getContext('2d');ctx.drawImage(this.images['loading-world-clean-v2'],0,0,1672,941);
       const flag=(image,quad,width,height,hoist=false)=>{
@@ -9368,7 +9368,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         viewBox: `${left} ${top} ${right-left} ${bottom-top}`,
         preserveAspectRatio: stretch ? 'none' : 'xMidYMid meet', overflow: 'hidden',
         'data-png-asset': name }, parent);
-      FF.el('image', { href: FF.asset(ROOT+name+'.png'), width: art.w, height: art.h }, node);
+      const image=FF.el('image',{width:art.w,height:art.h},node);
+      FF.assets.image(ROOT+name+'.png').then(ready=>{if(node.isConnected)image.setAttribute('href',ready.src)}).catch(()=>{});
       return node;
     },
     badge(parent, x, y, width = 700) {

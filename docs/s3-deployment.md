@@ -33,7 +33,7 @@ AWS references: [index document](https://docs.aws.amazon.com/AmazonS3/latest/use
 
 ## Loading behaviour
 
-The initial loader waits only for the complete opening: loading artwork, local fonts, globe, question panel, and Sparky's rig/painted atlases. Hidden gameplay controls and later-round boards, backgrounds, music and cloud frames preload during the opening act. The map cannot appear until gameplay assets and the selected flags are ready. No artificial 2.5-second minimum is added. Because voice-over is off, the loader automatically advances when ready instead of waiting at 100% for an extra sound-unlock tap.
+The initial loader waits only for the complete opening: loading artwork, local fonts, globe, question panel, and Sparky's rig/painted atlases. Hidden gameplay controls and later-round boards, backgrounds, music and cloud frames preload during the opening act. Opening and UI artwork retry transient image failures automatically and reuse the successfully decoded URL. The map cannot appear until gameplay assets and the selected flags are ready. No artificial 2.5-second minimum is added. Because voice-over is off, the loader automatically advances when ready instead of waiting at 100% for an extra sound-unlock tap.
 
 World JSON and the character mesh have explicitly compressed binary transport files, so compression does not depend on hosting headers. Character unpacking happens in a worker. Unused legacy character bindings are omitted from this transport; authored vertices, hand bindings and retained weights keep their original numeric precision. The original JSON remains as a fallback. Native rigs and all painted textures retain their original resolution. A 28-pose comparison verified 611,352 rendered vertex values with zero differences.
 
